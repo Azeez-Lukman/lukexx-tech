@@ -8,8 +8,9 @@
 ---
 
 ## 1. Brand Assets
-- **Primary Logo:** Supplied Lukexx Technology PNG image *(pending upload into `static/images/` — do not invent or replace the brand mark)*.
-- **Light & Dark Usage:** Place logo cleanly on light `#FFFFFF` or dark `#0B0D11` surfaces with adequate clear space.
+- **Primary Logo (Full Lockup):** `static/images/lukexx-logo-full.jpg` (gold geometric star emblem + silver `LUKEXX` + gold `TECHNOLOGY` on `#000000` black background).
+- **Standalone Emblem Mark:** `static/images/lukexx-logo-mark.jpg` (gold geometric star on `#000000` black background).
+- **Implementation Note:** Because both supplied originals are JPGs on solid black backgrounds, Phase 1 should inspect them and prepare clean transparent-background PNG / favicon variants (or use them purposefully on dark `#0B0D11` / `#000000` containers) without altering the brand mark.
 
 ## 2. Colour Tokens
 
