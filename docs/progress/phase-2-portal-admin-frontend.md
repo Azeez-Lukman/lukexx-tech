@@ -2,7 +2,7 @@
 
 **Status:** Not Started
 
-- [ ] 1. Build shared Client Portal layout (simple sidebar/mobile drawer, topbar notifications, user menu)
+- [ ] 1. Build shared Client Portal layout (8-item nav: Overview, My Services, My Businesses, Payments, Documents, Appointments, Support, My Account + header notifications & mobile drawer)
 - [ ] 2. Build Client Dashboard overview (`/portal/`) with contextual compliance & growth summaries
 - [ ] 3. Build Client Business Profiles UI (`/portal/businesses/`) — proposed & registered
 - [ ] 4. Build Client Applications list & unified tabbed detail UI (`/portal/applications/`)
