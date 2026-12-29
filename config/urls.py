@@ -1,4 +1,11 @@
-"""Root URL configuration for Lukexx Technology Digital Business Platform."""
+"""Root URL configuration for Lukexx Technology Digital Business Platform.
+
+Namespaces follow Technical Architecture Section 6:
+- public:   /
+- accounts: /accounts/
+- portal:   /portal/
+- manage:   /manage/
+"""
 from django.conf import settings
 from django.contrib import admin
 from django.http import JsonResponse
@@ -11,5 +18,10 @@ def health_check(_request):
 
 urlpatterns = [
     path("health/", health_check, name="health_check"),
+    # Interface URL namespaces are wired in Phases 1, 2, and 4:
+    # path("", include(("apps.content.urls", "public"), namespace="public")),
+    # path("accounts/", include(("apps.accounts.urls", "accounts"), namespace="accounts")),
+    # path("portal/", include(("apps.clients.urls", "portal"), namespace="portal")),
+    # path("manage/", include(("apps.reporting.urls", "manage"), namespace="manage")),
     path(settings.DJANGO_ADMIN_URL, admin.site.urls),
 ]

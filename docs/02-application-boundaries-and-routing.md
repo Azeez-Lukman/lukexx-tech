@@ -31,7 +31,13 @@ Each app owns one cohesive business domain. Cross-app writes should go through s
 
 All routes follow predictable, REST-friendly, minimal-click paths.
 
-### 2.1 Public Website (`/`)
+| Interface | URL Prefix | Namespace | Audience |
+|---|---|---|---|
+| **Public Website** | `/` | `public` | Prospective clients, general public |
+| **Authentication** | `/accounts/` | `accounts` | Public / All users |
+| **Client Portal** | `/portal/` | `portal` | Authenticated Clients |
+| **Admin Dashboard** | `/manage/` | `manage` | Super Admin & authorised Staff |
+| **Django Admin** | `/django-admin/` | `admin` | Super Admin only (2FA in prod) |
 - `/` — Homepage
 - `/about/` — About Us (mission, vision, values, promise, approach)
 - `/services/` — All 5 service categories overview

@@ -19,20 +19,21 @@ DJANGO_APPS = [
 ]
 
 LOCAL_APPS = [
-    "apps.core",
     "apps.accounts",
+    "apps.clients",
     "apps.businesses",
-    "apps.catalog",
+    "apps.services",
     "apps.applications",
+    "apps.payments",
     "apps.documents",
-    "apps.billing",
     "apps.notifications",
     "apps.compliance",
     "apps.support",
     "apps.appointments",
+    "apps.content",
     "apps.growth",
-    "apps.cms",
-    "apps.portal",
+    "apps.reporting",
+    "apps.audit",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + LOCAL_APPS
@@ -96,8 +97,12 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Custom email-based user model (Technical Architecture Section 7.2A)
+AUTH_USER_MODEL = "accounts.User"
+
 # Private document storage (NEVER exposed as public static/media URL)
-PRIVATE_MEDIA_ROOT = BASE_DIR / os.environ.get("PRIVATE_MEDIA_ROOT", "private_media")
+MEDIA_ROOT = BASE_DIR / os.environ.get("PRIVATE_MEDIA_ROOT", "media")
+PRIVATE_MEDIA_ROOT = MEDIA_ROOT
 MAX_UPLOAD_SIZE_MB = int(os.environ.get("MAX_UPLOAD_SIZE_MB", "10"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

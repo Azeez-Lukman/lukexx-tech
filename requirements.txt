@@ -1,6 +1,7 @@
 # Lukexx Technology Platform — Python Dependencies (Phase 0 Baseline)
-# Exact versions will be verified and pinned when Phase 3 virtual environment is built.
-Django>=5.1,<6.0
+# Local environment currently has Django 6.0.6, pillow 12.3.0, python-dotenv 1.2.3.
+# Exact versions will be locked in a dedicated virtual environment prior to Phase 3/6.
+Django>=5.2,<6.1
 psycopg[binary]>=3.2,<4.0
 python-dotenv>=1.0,<2.0
-Pillow>=11.0,<12.0
+Pillow>=11.0,<13.0
