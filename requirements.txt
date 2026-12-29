@@ -1,7 +1,8 @@
-# Lukexx Technology Platform — Python Dependencies (Phase 0 Baseline)
-# Local environment currently has Django 6.0.6, pillow 12.3.0, python-dotenv 1.2.3.
-# Exact versions will be locked in a dedicated virtual environment prior to Phase 3/6.
+# Lukexx Technology Platform — Python Dependencies
 Django>=5.2,<6.1
 psycopg[binary]>=3.2,<4.0
 python-dotenv>=1.0,<2.0
 Pillow>=11.0,<13.0
+gunicorn>=23.0
+whitenoise>=6.8
+dj-database-url>=2.3
