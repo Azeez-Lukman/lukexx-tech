@@ -13,6 +13,7 @@ class ClientProfile(models.Model):
         on_delete=models.CASCADE,
         related_name="client_profile",
     )
+    client_reference = models.CharField(max_length=40, unique=True, null=True, blank=True)
     address = models.TextField(blank=True)
     state = models.CharField(max_length=80, blank=True)
     country = models.CharField(max_length=80, default="Nigeria")

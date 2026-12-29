@@ -31,6 +31,23 @@ class Page(models.Model):
         return self.title
 
 
+class CMSSection(models.Model):
+    """Structured editable sections belonging to a CMS Page."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    page = models.ForeignKey(Page, on_delete=models.CASCADE, related_name="sections")
+    section_type = models.CharField(max_length=60)
+    heading = models.CharField(max_length=200, blank=True)
+    content = models.TextField(blank=True)
+    configuration = models.JSONField(default=dict, blank=True)
+    display_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "content_cms_section"
+        ordering = ["display_order"]
+
+
 class FAQ(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     question = models.CharField(max_length=300)

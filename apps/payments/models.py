@@ -249,3 +249,35 @@ class Refund(models.Model):
         constraints = [
             models.CheckConstraint(condition=models.Q(amount__gt=0), name="chk_refund_amount_positive"),
         ]
+
+
+class PaymentWebhookEvent(models.Model):
+    """Idempotent record of incoming payment gateway webhook events."""
+
+    class ProcessingStatus(models.TextChoices):
+        RECEIVED = "received", "Received"
+        PROCESSED = "processed", "Processed"
+        FAILED = "failed", "Failed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    provider = models.CharField(max_length=50)
+    provider_event_id = models.CharField(max_length=160)
+    event_type = models.CharField(max_length=120)
+    processing_status = models.CharField(
+        max_length=20,
+        choices=ProcessingStatus.choices,
+        default=ProcessingStatus.RECEIVED,
+    )
+    error_reference = models.CharField(max_length=200, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "payments_webhook_event"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "provider_event_id"],
+                name="uq_webhook_provider_event_id",
+            ),
+        ]
+        ordering = ["-received_at"]

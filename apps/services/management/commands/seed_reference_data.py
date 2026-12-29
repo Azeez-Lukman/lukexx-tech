@@ -9,11 +9,14 @@ from apps.services.models import Service, ServiceCategory, ServiceRequirement
 
 DEFAULT_ROLE_GROUPS = [
     "Super Administrator",
+    "Administrator",
     "Operations Officer",
     "Identity & Compliance Specialist",
     "Finance Officer",
     "Customer Support Officer",
     "Content Manager",
+    "Staff",
+    "Client",
 ]
 
 DEFAULT_APPOINTMENT_TYPES = [

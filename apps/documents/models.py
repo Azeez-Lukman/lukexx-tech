@@ -6,7 +6,8 @@ from django.db import models
 
 def private_document_upload_path(instance, filename: str) -> str:
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
-    return f"documents/{instance.client_id}/{uuid.uuid4().hex}.{ext}"
+    client_id = getattr(instance, "client_id", None) or instance.document.client_id
+    return f"documents/{client_id}/{uuid.uuid4().hex}.{ext}"
 
 
 class Document(models.Model):
@@ -96,3 +97,24 @@ class DocumentAccessRecord(models.Model):
     class Meta:
         db_table = "documents_access_record"
         ordering = ["-created_at"]
+
+
+class DocumentVersion(models.Model):
+    """Preserves file version history whenever a rejected document is replaced."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="versions")
+    file = models.FileField(upload_to=private_document_upload_path)
+    version_number = models.PositiveSmallIntegerField()
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "documents_version"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["document", "version_number"],
+                name="uq_document_version_number",
+            ),
+        ]
+        ordering = ["-version_number"]
