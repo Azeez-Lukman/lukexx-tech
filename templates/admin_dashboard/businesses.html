@@ -1,0 +1,16 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Businesses &amp; Compliance — Lukexx Admin{% endblock %}
+{% block page_heading %}Businesses &amp; Compliance{% endblock %}
+{% block admin_content %}
+  <div class="card-surface divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+    {% for biz in businesses %}
+      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ biz.name }} <span class="text-xs font-normal text-[#5B606B]">({{ biz.cac_number }})</span></p>
+          <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ biz.stage }} · {{ biz.compliance_due }}</p>
+        </div>
+        {% include "components/status_badge.html" with label=biz.status tone=biz.status_tone %}
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Settings — Lukexx Admin{% endblock %}
+{% block page_heading %}Settings &amp; Access Management{% endblock %}
+{% block admin_content %}
+  <div class="grid gap-4 md:grid-cols-3">
+    <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Staff &amp; Roles</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Manage staff accounts &amp; least-privilege permission bundles.</p></div>
+    <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Audit Logs</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Immutable activity records for sensitive &amp; financial actions.</p></div>
+    <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">System Configuration</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Bank transfer instructions, notifications &amp; retention rules.</p></div>
+  </div>
+{% endblock %}

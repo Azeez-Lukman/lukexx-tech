@@ -1,0 +1,35 @@
+{% extends "client/portal_base.html" %}
+
+{% block title %}My Businesses — Lukexx Technology{% endblock %}
+{% block page_heading %}My Businesses{% endblock %}
+
+{% block portal_content %}
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h1 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Business Profiles</h1>
+      <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Manage proposed (unregistered) and officially registered businesses under one account.</p>
+    </div>
+    <button type="button" class="btn-primary">Add Business Profile</button>
+  </div>
+
+  <div class="mt-6 grid gap-5 md:grid-cols-2">
+    {% for biz in businesses %}
+      <article class="card-interactive">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-heading text-lg font-semibold text-[#17191E] dark:text-white">{{ biz.name }}</h2>
+            <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ biz.category }} · {{ biz.cac_number }}</p>
+          </div>
+          {% include "components/status_badge.html" with label=biz.status tone=biz.status_tone %}
+        </div>
+        <div class="mt-4 rounded-lg bg-[#F7F7F8] p-3 text-xs dark:bg-[#0B0D11]">
+          <p class="font-semibold text-[#17191E] dark:text-white">{{ biz.stage }}</p>
+          <p class="mt-1 text-[#5B606B] dark:text-[#9CA0A8]">{{ biz.compliance_due }}</p>
+        </div>
+        <div class="mt-4">
+          <a href="{% url 'portal:business_detail' biz.id %}" class="btn-outline w-full text-xs">View Details</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% endblock %}

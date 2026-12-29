@@ -1,0 +1,24 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Applications Queue — Lukexx Admin{% endblock %}
+{% block page_heading %}Applications Queue{% endblock %}
+{% block admin_content %}
+  <div class="flex flex-wrap gap-2 border-b border-[#E8E8E8] pb-4 dark:border-[#1E222B]">
+    <a href="{% url 'manage:services' %}" class="btn-outline text-xs">Service Catalogue</a>
+    <a href="{% url 'manage:applications' %}" class="btn-charcoal text-xs">Applications Queue</a>
+  </div>
+  <div class="card-surface mt-6 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+    {% for app in applications %}
+      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p class="font-mono text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ app.ref }}</p>
+          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ app.service }} — {{ app.business }}</p>
+          <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">Assigned: {{ app.assigned_staff }} · Internal notes stay hidden from clients</p>
+        </div>
+        <div class="flex items-center gap-3">
+          {% include "components/status_badge.html" with label=app.status tone=app.tone %}
+          <button type="button" class="btn-outline text-xs">Process</button>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

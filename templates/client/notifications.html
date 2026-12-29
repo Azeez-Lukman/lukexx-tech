@@ -1,0 +1,23 @@
+{% extends "client/portal_base.html" %}
+
+{% block title %}Notifications — Lukexx Technology{% endblock %}
+{% block page_heading %}Notifications{% endblock %}
+
+{% block portal_content %}
+  <div class="flex items-center justify-between">
+    <h1 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Notification Centre</h1>
+    <button type="button" class="btn-outline text-xs">Mark All as Read</button>
+  </div>
+  <div class="card-surface mt-6 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+    {% for n in notifications %}
+      <div class="flex items-start gap-3 py-4">
+        <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if n.unread %}bg-[#C6A15B]{% else %}bg-[#D4D6DC] dark:bg-[#3A3F4B]{% endif %}"></span>
+        <div>
+          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ n.title }}</p>
+          <p class="mt-0.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">{{ n.detail }}</p>
+          <p class="mt-1 text-xs text-[#7C828D]">{{ n.time }}</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

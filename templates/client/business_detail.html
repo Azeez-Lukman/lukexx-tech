@@ -1,0 +1,32 @@
+{% extends "client/portal_base.html" %}
+
+{% block title %}{{ business.name }} — Lukexx Technology{% endblock %}
+{% block page_heading %}{{ business.name }}{% endblock %}
+
+{% block portal_content %}
+  <div class="mb-4">
+    <a href="{% url 'portal:businesses' %}" class="text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8]">&larr; Back to My Businesses</a>
+  </div>
+  <div class="card-surface flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <div>
+      <h1 class="font-heading text-2xl font-bold text-[#17191E] dark:text-white">{{ business.name }}</h1>
+      <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">{{ business.category }} · {{ business.cac_number }}</p>
+    </div>
+    {% include "components/status_badge.html" with label=business.status tone=business.status_tone %}
+  </div>
+
+  <!-- Contextual Compliance & Business Growth (no bloated top-level menu items) -->
+  <div class="mt-6 grid gap-6 md:grid-cols-2">
+    <section class="card-surface">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Compliance &amp; Annual Returns</h2>
+      <p class="mt-2 text-sm text-[#4B505A] dark:text-[#C4C6CB]">{{ business.compliance_due }}</p>
+      <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Compliance dates are only based on verified business records.</p>
+      <a href="{% url 'portal:new_application' %}" class="btn-outline mt-4 text-xs">Request Filing Assistance</a>
+    </section>
+    <section class="card-surface">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Business Growth &amp; Milestones</h2>
+      <p class="mt-2 text-sm font-medium text-[#8A6A28] dark:text-[#D1AE6B]">Current Stage: {{ business.stage }}</p>
+      <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Goals, milestones and recommendations will display here once tracked in Phase 4.</p>
+    </section>
+  </div>
+{% endblock %}

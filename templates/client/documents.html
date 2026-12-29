@@ -1,0 +1,36 @@
+{% extends "client/portal_base.html" %}
+
+{% block title %}Documents — Lukexx Technology{% endblock %}
+{% block page_heading %}Documents{% endblock %}
+
+{% block portal_content %}
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h1 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Document Centre</h1>
+      <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">All files are stored privately and accessed only by you and authorised staff.</p>
+    </div>
+    <button type="button" class="btn-primary">Upload Document</button>
+  </div>
+
+  <div class="card-surface mt-6 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+    {% for doc in documents %}
+      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ doc.name }}</p>
+          <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ doc.app_ref }} · Uploaded {{ doc.uploaded }}</p>
+          {% if doc.reason %}
+            <p class="mt-1.5 text-xs font-medium text-[#B91C1C] dark:text-[#F87171]">Reason: {{ doc.reason }}</p>
+          {% endif %}
+        </div>
+        <div class="flex items-center gap-3">
+          {% include "components/status_badge.html" with label=doc.status tone=doc.tone %}
+          {% if doc.status == "Rejected" %}
+            <button type="button" class="btn-charcoal text-xs">Replace File</button>
+          {% else %}
+            <button type="button" class="btn-outline text-xs">Download</button>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

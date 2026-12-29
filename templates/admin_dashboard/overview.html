@@ -1,0 +1,54 @@
+{% extends "admin_dashboard/admin_base.html" %}
+
+{% block title %}Admin Overview — Lukexx Technology{% endblock %}
+{% block page_heading %}Admin Overview{% endblock %}
+
+{% block admin_content %}
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {% for kpi in kpis %}
+      <div class="card-surface">
+        <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">{{ kpi.label }}</p>
+        <p class="mt-2 font-heading text-2xl font-bold text-[#17191E] dark:text-white">{{ kpi.value }}</p>
+        <p class="mt-1 text-[11px] text-[#7C828D]">{{ kpi.hint }}</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-12">
+    <section class="card-surface lg:col-span-8">
+      <div class="flex items-center justify-between">
+        <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Applications Queue (Sample)</h2>
+        <a href="{% url 'manage:applications' %}" class="text-xs font-semibold text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">Manage all</a>
+      </div>
+      <div class="mt-4 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+        {% for app in applications %}
+          <div class="flex flex-col justify-between gap-2 py-3.5 sm:flex-row sm:items-center">
+            <div>
+              <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ app.service }} <span class="font-mono text-xs font-normal text-[#5B606B] dark:text-[#9CA0A8]">({{ app.ref }})</span></p>
+              <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ app.business }} · Assigned: {{ app.assigned_staff }}</p>
+            </div>
+            {% include "components/status_badge.html" with label=app.status tone=app.tone %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card-surface lg:col-span-4">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Review Queues</h2>
+      <ul class="mt-4 space-y-3 text-sm">
+        <li class="flex items-center justify-between rounded-lg border border-[#E8E8E8] p-3 dark:border-[#232730]">
+          <span class="text-[#17191E] dark:text-white">Documents awaiting review</span>
+          <a href="{% url 'manage:documents' %}" class="text-xs font-semibold text-[#8A6A28] dark:text-[#D1AE6B]">Open</a>
+        </li>
+        <li class="flex items-center justify-between rounded-lg border border-[#E8E8E8] p-3 dark:border-[#232730]">
+          <span class="text-[#17191E] dark:text-white">Manual payments to verify</span>
+          <a href="{% url 'manage:payments' %}" class="text-xs font-semibold text-[#8A6A28] dark:text-[#D1AE6B]">Open</a>
+        </li>
+        <li class="flex items-center justify-between rounded-lg border border-[#E8E8E8] p-3 dark:border-[#232730]">
+          <span class="text-[#17191E] dark:text-white">Open support tickets</span>
+          <a href="{% url 'manage:support' %}" class="text-xs font-semibold text-[#8A6A28] dark:text-[#D1AE6B]">Open</a>
+        </li>
+      </ul>
+    </section>
+  </div>
+{% endblock %}

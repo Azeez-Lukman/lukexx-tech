@@ -1,0 +1,50 @@
+{% extends "client/portal_base.html" %}
+
+{% block title %}New Service Request — Lukexx Technology{% endblock %}
+{% block page_heading %}New Service Request{% endblock %}
+
+{% block portal_content %}
+  <div class="mx-auto max-w-2xl">
+    <h1 class="font-heading text-2xl font-bold text-[#17191E] dark:text-white">Apply for a Service</h1>
+    <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Complete the short guided form below. Form fields adapt per service once connected to the backend in Phase 4.</p>
+
+    <form method="post" class="card-surface mt-6 space-y-5">
+      {% csrf_token %}
+      <div>
+        <label for="id_service" class="form-label">Select Service <span class="text-[#B91C1C]">*</span></label>
+        <select id="id_service" name="service" required class="form-input">
+          <option value="">Choose a service...</option>
+          {% for cat in categories %}
+            <optgroup label="{{ cat.title }}">
+              {% for svc in cat.services %}
+                <option value="{{ svc.slug }}">{{ svc.title }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="id_business" class="form-label">Business Profile (optional)</label>
+        <select id="id_business" name="business" class="form-input">
+          <option value="">Personal / No business selected</option>
+          {% for biz in businesses %}
+            <option value="{{ biz.id }}">{{ biz.name }} ({{ biz.status }})</option>
+          {% endfor %}
+        </select>
+        <p class="form-hint">You can apply even if your business is not yet registered.</p>
+      </div>
+      <div>
+        <label for="id_details" class="form-label">Request Summary <span class="text-[#B91C1C]">*</span></label>
+        <textarea id="id_details" name="details" rows="4" required class="form-input" placeholder="Share any helpful context or proposed business names..."></textarea>
+      </div>
+      <div class="rounded-lg border border-dashed border-[#D4D6DC] p-5 text-center dark:border-[#2C303A]">
+        <p class="text-sm font-medium text-[#17191E] dark:text-white">Supporting Documents (Optional here)</p>
+        <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Accepted: PDF, JPG, PNG · Max 10 MB per file (stored privately in Phase 4).</p>
+      </div>
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <button type="submit" class="btn-primary" data-loading-text="Submitting...">Submit Application</button>
+        <a href="{% url 'portal:applications' %}" class="btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

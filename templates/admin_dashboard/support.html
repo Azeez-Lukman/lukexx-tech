@@ -1,0 +1,17 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Support Queue — Lukexx Admin{% endblock %}
+{% block page_heading %}Support Queue{% endblock %}
+{% block admin_content %}
+  <div class="card-surface divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+    {% for t in tickets %}
+      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p class="font-mono text-xs text-[#5B606B]">{{ t.ref }}</p>
+          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ t.subject }}</p>
+          <p class="text-xs text-[#5B606B]">Updated {{ t.updated }}</p>
+        </div>
+        {% include "components/status_badge.html" with label=t.status tone=t.tone %}
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

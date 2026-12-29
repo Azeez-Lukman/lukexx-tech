@@ -1,0 +1,18 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Tasks &amp; Appointments — Lukexx Admin{% endblock %}
+{% block page_heading %}Tasks &amp; Appointments{% endblock %}
+{% block admin_content %}
+  <div class="grid gap-6 md:grid-cols-2">
+    <section class="card-surface">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Staff Tasks (Sample)</h2>
+      <p class="mt-2 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Review replacement ID for LKX-2026-000109 once uploaded.</p>
+    </section>
+    <section class="card-surface">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Upcoming Appointments</h2>
+      {% for appt in appointments %}
+        <p class="mt-2 text-sm font-medium text-[#17191E] dark:text-white">{{ appt.type }}</p>
+        <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ appt.date }} · {{ appt.time }} · {{ appt.staff }}</p>
+      {% endfor %}
+    </section>
+  </div>
+{% endblock %}

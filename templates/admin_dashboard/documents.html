@@ -1,0 +1,20 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Document Review — Lukexx Admin{% endblock %}
+{% block page_heading %}Document Review Queue{% endblock %}
+{% block admin_content %}
+  <div class="card-surface divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+    {% for doc in documents %}
+      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ doc.name }}</p>
+          <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ doc.app_ref }} · Uploaded {{ doc.uploaded }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          {% include "components/status_badge.html" with label=doc.status tone=doc.tone %}
+          <button type="button" class="btn-outline text-xs">Approve</button>
+          <button type="button" class="btn-ghost text-xs text-[#B91C1C]">Reject</button>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

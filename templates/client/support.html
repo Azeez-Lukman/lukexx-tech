@@ -1,0 +1,26 @@
+{% extends "client/portal_base.html" %}
+
+{% block title %}Support Centre — Lukexx Technology{% endblock %}
+{% block page_heading %}Support Centre{% endblock %}
+
+{% block portal_content %}
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h1 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Support Requests</h1>
+      <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Ask questions, report issues and review replies from our team.</p>
+    </div>
+    <button type="button" class="btn-primary">New Support Request</button>
+  </div>
+  <div class="card-surface mt-6 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+    {% for t in tickets %}
+      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p class="font-mono text-[11px] text-[#5B606B] dark:text-[#9CA0A8]">{{ t.ref }}</p>
+          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ t.subject }}</p>
+          <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Last updated {{ t.updated }}</p>
+        </div>
+        {% include "components/status_badge.html" with label=t.status tone=t.tone %}
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

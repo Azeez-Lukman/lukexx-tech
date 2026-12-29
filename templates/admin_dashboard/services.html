@@ -1,0 +1,18 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Services &amp; Applications — Lukexx Admin{% endblock %}
+{% block page_heading %}Services &amp; Applications{% endblock %}
+{% block admin_content %}
+  <div class="flex flex-wrap gap-2 border-b border-[#E8E8E8] pb-4 dark:border-[#1E222B]">
+    <a href="{% url 'manage:services' %}" class="btn-charcoal text-xs">Service Catalogue</a>
+    <a href="{% url 'manage:applications' %}" class="btn-outline text-xs">Applications Queue</a>
+  </div>
+  <div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    {% for cat in categories %}
+      <div class="card-surface">
+        <p class="font-heading text-base font-semibold text-[#17191E] dark:text-white">{{ cat.title }}</p>
+        <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ cat.services|length }} configured services</p>
+        <button type="button" class="btn-outline mt-4 text-xs">Manage Category</button>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}
