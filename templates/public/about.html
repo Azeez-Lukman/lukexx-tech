@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}About Us — Lukexx Technology{% endblock %}
+
+{% block content %}
+  <section class="border-b border-[#E8E8E8] py-16 lg:py-20 dark:border-[#1E222B]">
+    <div class="container-lukexx max-w-3xl">
+      <span class="eyebrow">About Lukexx Technology</span>
+      <h1 class="mt-4 font-heading text-3xl font-bold tracking-tight text-[#17191E] sm:text-4xl dark:text-white">
+        Helping entrepreneurs build stronger, more organised businesses.
+      </h1>
+      <p class="mt-5 text-base leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+        Lukexx Business and Technology Limited (operating as Lukexx Technology) is a business support and digital solutions company helping individuals, startups and established businesses turn ideas into structured, visible and sustainable enterprises.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-16">
+    <div class="container-lukexx grid gap-6 md:grid-cols-2">
+      <div class="card-surface">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Our Mission</p>
+        <p class="mt-3 text-base leading-relaxed text-[#17191E] dark:text-[#E8E8E8]">
+          To empower individuals and businesses with the professional guidance, business services and digital solutions they need to establish, manage and grow sustainable businesses.
+        </p>
+      </div>
+      <div class="card-surface">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Our Vision</p>
+        <p class="mt-3 text-base leading-relaxed text-[#17191E] dark:text-[#E8E8E8]">
+          To become a trusted business support and digital solutions company, helping entrepreneurs and businesses build stronger, more organised and growth-ready enterprises.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-y border-[#E8E8E8] bg-[#F7F7F8] py-16 dark:border-[#1E222B] dark:bg-[#0E1117]">
+    <div class="container-lukexx">
+      <h2 class="font-heading text-2xl font-semibold text-[#17191E] dark:text-white">Our Core Values</h2>
+      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Integrity</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Honest communication, accurate representation and transparent workflows.</p></div>
+        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Professionalism</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Consistent standards across documentation, support and service delivery.</p></div>
+        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Innovation</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Practical technology that removes unnecessary friction for clients.</p></div>
+        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Excellence</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Attention to detail in every registration, design and advisory engagement.</p></div>
+        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Customer Commitment</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Clear updates, responsive support and respect for your business goals.</p></div>
+        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Growth</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Helping businesses progress from idea through establishment to sustainability.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-16">
+    <div class="container-lukexx max-w-3xl text-center">
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Our Brand Promise</p>
+      <p class="mt-3 font-heading text-xl font-medium leading-relaxed text-[#17191E] sm:text-2xl dark:text-white">
+        “At Lukexx Technology, we make business easier to establish, manage and grow through reliable services, practical guidance and technology-driven solutions.”
+      </p>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="{% url 'public:services' %}" class="btn-primary">Explore Our Services</a>
+        <a href="{% url 'public:contact' %}" class="btn-outline">Talk to Us</a>
+      </div>
+    </div>
+  </section>
+{% endblock %}

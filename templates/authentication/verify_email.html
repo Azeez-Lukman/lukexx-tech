@@ -1,0 +1,21 @@
+{% extends "authentication/auth_base.html" %}
+
+{% block title %}Verify Email — Lukexx Technology{% endblock %}
+
+{% block auth_content %}
+  <div class="card-surface p-6 text-center sm:p-8">
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+      <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z"/>
+      </svg>
+    </div>
+    <h1 class="mt-4 font-heading text-2xl font-semibold text-[#17191E] dark:text-white">Verify your email</h1>
+    <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+      We’ve sent a verification link to your email address. Open it to activate full access to your Client Portal.
+    </p>
+    <div class="mt-6 space-y-2.5">
+      <button type="button" class="btn-outline w-full">Resend Verification Email</button>
+      <a href="{% url 'accounts:login' %}" class="btn-ghost w-full">Back to Sign In</a>
+    </div>
+  </div>
+{% endblock %}

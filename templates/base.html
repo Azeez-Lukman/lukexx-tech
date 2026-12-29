@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Lukexx Technology — Business Growth &amp; Digital Solutions{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}From business registration and branding to website development and consultancy, Lukexx Technology helps individuals and businesses establish, manage and grow.{% endblock %}">
+
+  <!-- Favicons (derived from supplied Lukexx mark) -->
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+
+  <!-- Typography: Sora (Headings) & Inter (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Compiled Tailwind CSS -->
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+
+  <!-- Early theme hydration to prevent flash of wrong theme -->
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('lukexx_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="flex min-h-screen flex-col">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#17191E] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
+    Skip to main content
+  </a>
+
+  {% block body_layout %}
+    {% include "components/public_header.html" %}
+
+    <main id="main-content" class="flex-1">
+      {% include "components/alerts.html" %}
+      {% block content %}{% endblock %}
+    </main>
+
+    {% include "components/public_footer.html" %}
+  {% endblock %}
+
+  <script src="{% static 'js/main.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

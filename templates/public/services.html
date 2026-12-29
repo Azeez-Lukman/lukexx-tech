@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Services — Lukexx Technology{% endblock %}
+
+{% block content %}
+  <section class="border-b border-[#E8E8E8] py-14 lg:py-16 dark:border-[#1E222B]">
+    <div class="container-lukexx flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div class="max-w-2xl">
+        <span class="eyebrow">Services Catalogue</span>
+        <h1 class="mt-4 font-heading text-3xl font-bold tracking-tight text-[#17191E] sm:text-4xl dark:text-white">
+          Practical business &amp; digital services.
+        </h1>
+        <p class="mt-3 text-base text-[#4B505A] dark:text-[#C4C6CB]">
+          Browse all five service categories below. Select any service to view requirements, supporting documents and application options.
+        </p>
+      </div>
+      <!-- Simple search (no bloated filters) -->
+      <form method="get" action="{% url 'public:services' %}" class="w-full max-w-sm" data-no-loading="true">
+        <label for="service-search" class="sr-only">Search services</label>
+        <div class="flex gap-2">
+          <input id="service-search" name="q" type="search" value="{{ search_query }}" placeholder="Search services..." class="form-input">
+          <button type="submit" class="btn-charcoal shrink-0">Search</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="py-14">
+    <div class="container-lukexx space-y-16">
+      {% for category in categories %}
+        <div id="{{ category.slug }}" class="scroll-mt-24">
+          <div class="border-b border-[#E8E8E8] pb-4 dark:border-[#1E222B]">
+            <h2 class="font-heading text-2xl font-semibold text-[#17191E] dark:text-white">{{ category.title }}</h2>
+            <p class="mt-1.5 max-w-3xl text-sm text-[#4B505A] dark:text-[#C4C6CB]">{{ category.description }}</p>
+            {% if category.notice %}
+              <p class="mt-3 rounded-lg border border-[#C6A15B]/35 bg-[#C6A15B]/10 px-4 py-2.5 text-xs text-[#6B501B] dark:border-[#D1AE6B]/30 dark:bg-[#D1AE6B]/10 dark:text-[#E7D0A0]">
+                {{ category.notice }}
+              </p>
+            {% endif %}
+          </div>
+
+          <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {% for service in category.services %}
+              <article class="card-interactive flex flex-col justify-between">
+                <div>
+                  <h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">{{ service.title }}</h3>
+                  <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">{{ service.summary }}</p>
+                </div>
+                <div class="mt-5 flex items-center justify-between border-t border-[#E8E8E8] pt-4 dark:border-[#232730]">
+                  <a href="{% url 'public:service_detail' service.slug %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#17191E] hover:text-[#8A6A28] dark:text-[#D1AE6B] dark:hover:text-white">
+                    View Details
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+                  </a>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      {% empty %}
+        <div class="card-surface py-12 text-center">
+          <h2 class="font-heading text-lg font-semibold text-[#17191E] dark:text-white">No matching services found</h2>
+          <p class="mt-2 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Try a different keyword or browse the full catalogue.</p>
+          <a href="{% url 'public:services' %}" class="btn-primary mt-5">Clear Search</a>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

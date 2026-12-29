@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} — Lukexx Technology{% endblock %}
+
+{% block content %}
+  <section class="py-16 lg:py-20">
+    <div class="container-lukexx max-w-3xl">
+      <span class="eyebrow">{{ doc_label }}</span>
+      <h1 class="mt-4 font-heading text-3xl font-bold text-[#17191E] dark:text-white">{{ page_title }}</h1>
+      <div class="card-surface mt-6 space-y-4 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+        <p>
+          The final approved {{ page_title }} for Lukexx Business and Technology Limited will be published here prior to production launch (Phase 6).
+        </p>
+        <p>
+          Our platform is designed with data minimisation, role-based access control and Nigerian data protection requirements (NDPA) in mind.
+        </p>
+      </div>
+    </div>
+  </section>
+{% endblock %}

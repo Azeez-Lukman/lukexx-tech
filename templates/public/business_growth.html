@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Business Growth Journey — Lukexx Technology{% endblock %}
+
+{% block content %}
+  <section class="border-b border-[#E8E8E8] py-16 lg:py-20 dark:border-[#1E222B]">
+    <div class="container-lukexx max-w-3xl">
+      <span class="eyebrow">Five-Stage Framework</span>
+      <h1 class="mt-4 font-heading text-3xl font-bold tracking-tight text-[#17191E] sm:text-4xl dark:text-white">
+        One partner from idea to sustainable growth.
+      </h1>
+      <p class="mt-4 text-base leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+        Every business progresses differently. Our five-stage framework helps you understand what matters right now—without restricting your access to any Lukexx service.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-16">
+    <div class="container-lukexx space-y-6">
+      {% for stage in journey_stages %}
+        <article class="card-surface grid gap-6 md:grid-cols-12 md:items-center">
+          <div class="md:col-span-3">
+            <span class="font-heading text-xs font-bold tracking-[0.16em] text-[#8A6A28] dark:text-[#D1AE6B]">STAGE {{ stage.number }}</span>
+            <h2 class="mt-1.5 font-heading text-xl font-semibold text-[#17191E] dark:text-white">{{ stage.title }}</h2>
+          </div>
+          <div class="md:col-span-6">
+            <p class="text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">{{ stage.summary }}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              {% for need in stage.needs %}
+                <span class="rounded-full border border-[#E8E8E8] bg-[#F7F7F8] px-3 py-1 text-xs font-medium text-[#17191E] dark:border-[#262932] dark:bg-[#0B0D11] dark:text-[#C4C6CB]">{{ need }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="md:col-span-3 md:text-right">
+            <a href="{% url 'public:services' %}#{{ stage.related_category }}" class="btn-outline w-full md:w-auto">
+              {{ stage.related_label }}
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}Lukexx Technology — Your Trusted Partner in Business Growth &amp; Technology{% endblock %}
+
+{% block content %}
+  <!-- Section 2: Hero -->
+  <section class="relative overflow-hidden border-b border-[#E8E8E8] bg-white dark:border-[#1E222B] dark:bg-[#0B0D11]">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C6A15B]/50 to-transparent"></div>
+    <div class="container-lukexx grid items-center gap-12 py-16 lg:grid-cols-12 lg:py-24">
+      <div class="lg:col-span-7">
+        <span class="eyebrow">Lukexx Business and Technology Limited</span>
+        <h1 class="mt-5 font-heading text-4xl font-bold leading-[1.12] tracking-tight text-[#17191E] sm:text-5xl lg:text-[3.25rem] dark:text-white">
+          Your Business Growth Starts Here.
+        </h1>
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#4B505A] sm:text-lg dark:text-[#C4C6CB]">
+          From business registration and professional branding to website development and business consultancy, Lukexx Technology provides the support and digital solutions you need to establish, manage and grow.
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <a href="{% url 'public:services' %}" class="btn-primary px-6 py-3">
+            Explore Our Services
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+            </svg>
+          </a>
+          <a href="{% url 'accounts:register' %}" class="btn-outline px-6 py-3">
+            Get Started
+          </a>
+        </div>
+        <p class="mt-6 text-xs font-medium tracking-wide text-[#5B606B] dark:text-[#9CA0A8]">
+          Your Trusted Partner in Swift CAC Registrations.
+        </p>
+      </div>
+
+      <!-- Structured Brand Composition (no stock-photo clutter) -->
+      <div class="lg:col-span-5">
+        <div class="rounded-2xl border border-[#E8E8E8] bg-[#F7F7F8] p-6 sm:p-8 dark:border-[#232730] dark:bg-[#12151B]">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">
+            One Integrated Platform
+          </p>
+          <p class="mt-2 font-heading text-xl font-semibold text-[#17191E] dark:text-white">
+            Idea to Sustainability
+          </p>
+          <ul class="mt-6 space-y-3.5 text-sm">
+            <li class="flex items-start gap-3 rounded-lg border border-[#E8E8E8] bg-white p-3.5 dark:border-[#232730] dark:bg-[#0B0D11]">
+              <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+              <span class="text-[#17191E] dark:text-[#E8E8E8]">CAC, NIN &amp; Trademark assistance</span>
+            </li>
+            <li class="flex items-start gap-3 rounded-lg border border-[#E8E8E8] bg-white p-3.5 dark:border-[#232730] dark:bg-[#0B0D11]">
+              <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+              <span class="text-[#17191E] dark:text-[#E8E8E8]">Websites, web apps &amp; digital growth</span>
+            </li>
+            <li class="flex items-start gap-3 rounded-lg border border-[#E8E8E8] bg-white p-3.5 dark:border-[#232730] dark:bg-[#0B0D11]">
+              <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+              <span class="text-[#17191E] dark:text-[#E8E8E8]">Strategy, branding &amp; business consultancy</span>
+            </li>
+            <li class="flex items-start gap-3 rounded-lg border border-[#E8E8E8] bg-white p-3.5 dark:border-[#232730] dark:bg-[#0B0D11]">
+              <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+              <span class="text-[#17191E] dark:text-[#E8E8E8]">Self-service tracking &amp; document vault</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Introduction -->
+  <section class="py-16 lg:py-20">
+    <div class="container-lukexx max-w-3xl text-center">
+      <h2 class="font-heading text-2xl font-semibold tracking-tight text-[#17191E] sm:text-3xl dark:text-white">
+        One partner. From business idea to business growth.
+      </h2>
+      <p class="mt-4 text-base leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+        At Lukexx Technology, we make business easier to establish, manage and grow through reliable services, practical guidance and technology-driven solutions—all managed cleanly from one platform.
+      </p>
+    </div>
+  </section>
+
+  <!-- Section 4: Five Service Categories -->
+  <section class="border-y border-[#E8E8E8] bg-[#F7F7F8] py-16 lg:py-20 dark:border-[#1E222B] dark:bg-[#0E1117]">
+    <div class="container-lukexx">
+      <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">What We Do</p>
+          <h2 class="mt-2 font-heading text-2xl font-semibold text-[#17191E] sm:text-3xl dark:text-white">
+            Five Core Service Categories
+          </h2>
+        </div>
+        <a href="{% url 'public:services' %}" class="btn-ghost text-[#17191E] dark:text-[#D1AE6B]">
+          View all services
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+        </a>
+      </div>
+
+      <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {% for category in categories %}
+          <article class="card-interactive flex flex-col justify-between">
+            <div>
+              <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-[#C6A15B]/15 text-[#8A6A28] dark:bg-[#D1AE6B]/15 dark:text-[#D1AE6B]">
+                {% if category.icon == "building" %}
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/></svg>
+                {% elif category.icon == "id-card" %}
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><circle cx="9" cy="12" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 10h4m-4 4h3"/></svg>
+                {% elif category.icon == "shield" %}
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/></svg>
+                {% elif category.icon == "globe" %}
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
+                {% else %}
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M14.5 9.5l-2 5-5 2 2-5 5-2z"/></svg>
+                {% endif %}
+              </div>
+              <h3 class="mt-4 font-heading text-lg font-semibold text-[#17191E] dark:text-white">
+                {{ category.title }}
+              </h3>
+              <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+                {{ category.description }}
+              </p>
+            </div>
+            <div class="mt-6">
+              <a href="{% url 'public:services' %}#{{ category.slug }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#17191E] transition hover:text-[#8A6A28] dark:text-[#D1AE6B] dark:hover:text-white">
+                View Services
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Why Choose Lukexx Technology -->
+  <section class="py-16 lg:py-20">
+    <div class="container-lukexx">
+      <div class="max-w-2xl">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Why Lukexx</p>
+        <h2 class="mt-2 font-heading text-2xl font-semibold text-[#17191E] sm:text-3xl dark:text-white">
+          Built for clarity, reliability and long-term growth.
+        </h2>
+      </div>
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="card-surface">
+          <h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Professional Service Delivery</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Clear workflows, documented requirements and structured follow-through on every request.</p>
+        </div>
+        <div class="card-surface">
+          <h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Practical Business Guidance</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Plain-language support focused on helping you make sound decisions without unnecessary jargon.</p>
+        </div>
+        <div class="card-surface">
+          <h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Technology-Driven Solutions</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Track applications, manage documents and review invoices online from any device.</p>
+        </div>
+        <div class="card-surface">
+          <h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Client-Focused Support</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Dedicated communication channels and clear explanations whenever action is needed.</p>
+        </div>
+        <div class="card-surface sm:col-span-2 lg:col-span-2">
+          <h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Multiple Business Services Under One Partner</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Manage registration, identity documentation, brand protection, digital presence and growth advisory without juggling disconnected providers.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Business Journey (5 stages) -->
+  <section class="border-y border-[#E8E8E8] bg-[#F7F7F8] py-16 lg:py-20 dark:border-[#1E222B] dark:bg-[#0E1117]">
+    <div class="container-lukexx">
+      <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Business Journey</p>
+          <h2 class="mt-2 font-heading text-2xl font-semibold text-[#17191E] sm:text-3xl dark:text-white">
+            Support at every stage of your business.
+          </h2>
+          <p class="mt-2 max-w-2xl text-sm text-[#4B505A] dark:text-[#C4C6CB]">
+            Stages help you identify what matters next—and never restrict you from requesting any service.
+          </p>
+        </div>
+        <a href="{% url 'public:business_growth' %}" class="btn-outline">Explore the Journey</a>
+      </div>
+
+      <ol class="mt-10 grid gap-4 md:grid-cols-5">
+        {% for stage in journey_stages %}
+          <li class="card-surface flex flex-col">
+            <span class="font-heading text-xs font-bold tracking-[0.16em] text-[#8A6A28] dark:text-[#D1AE6B]">STAGE {{ stage.number }}</span>
+            <h3 class="mt-2 font-heading text-base font-semibold text-[#17191E] dark:text-white">{{ stage.title }}</h3>
+            <p class="mt-2 text-xs leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">{{ stage.summary }}</p>
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+
+  <!-- Section 7: How It Works (5 steps) -->
+  <section class="py-16 lg:py-20">
+    <div class="container-lukexx">
+      <div class="max-w-2xl">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">How It Works</p>
+        <h2 class="mt-2 font-heading text-2xl font-semibold text-[#17191E] sm:text-3xl dark:text-white">
+          Simple from first enquiry to completed service.
+        </h2>
+      </div>
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+        {% for item in how_it_works %}
+          <div class="card-surface">
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#17191E] font-heading text-xs font-semibold text-[#D1AE6B] dark:bg-[#D1AE6B] dark:text-[#17191E]">
+              {{ item.step }}
+            </span>
+            <h3 class="mt-4 font-heading text-sm font-semibold text-[#17191E] dark:text-white">{{ item.title }}</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">{{ item.text }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 8: Testimonials (intentionally hidden unless genuine approved testimonials exist) -->
+  {% if testimonials %}
+    <section class="border-t border-[#E8E8E8] py-16 dark:border-[#1E222B]">
+      <div class="container-lukexx">
+        <h2 class="font-heading text-2xl font-semibold text-[#17191E] dark:text-white">Client Feedback</h2>
+        <div class="mt-8 grid gap-6 md:grid-cols-3">
+          {% for t in testimonials %}
+            <blockquote class="card-surface">
+              <p class="text-sm text-[#4B505A] dark:text-[#C4C6CB]">"{{ t.quote }}"</p>
+              <footer class="mt-4 text-xs font-semibold text-[#17191E] dark:text-white">{{ t.author }}</footer>
+            </blockquote>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Section 9: FAQs (Accordion) -->
+  <section class="border-t border-[#E8E8E8] bg-[#F7F7F8] py-16 lg:py-20 dark:border-[#1E222B] dark:bg-[#0E1117]">
+    <div class="container-lukexx max-w-3xl">
+      <div class="text-center">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">FAQs</p>
+        <h2 class="mt-2 font-heading text-2xl font-semibold text-[#17191E] sm:text-3xl dark:text-white">
+          Frequently Asked Questions
+        </h2>
+      </div>
+      <div class="mt-10 space-y-3">
+        {% for faq in faqs %}
+          <div class="overflow-hidden rounded-xl border border-[#E8E8E8] bg-white dark:border-[#232730] dark:bg-[#12151B]">
+            <button type="button" data-accordion-trigger aria-expanded="false" aria-controls="faq-panel-{{ forloop.counter }}"
+              class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-heading text-sm font-semibold text-[#17191E] transition hover:bg-[#F7F7F8] dark:text-white dark:hover:bg-[#17191E]">
+              <span>{{ faq.q }}</span>
+              <svg data-accordion-icon class="h-4 w-4 shrink-0 text-[#8A6A28] transition-transform duration-200 dark:text-[#D1AE6B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            <div id="faq-panel-{{ forloop.counter }}" class="hidden border-t border-[#E8E8E8] px-5 py-4 text-sm leading-relaxed text-[#4B505A] dark:border-[#232730] dark:text-[#C4C6CB]">
+              {{ faq.a }}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 10: Final CTA -->
+  <section class="bg-[#17191E] py-16 text-white lg:py-20">
+    <div class="container-lukexx text-center">
+      <h2 class="font-heading text-2xl font-semibold sm:text-3xl">Ready to Build Something Stronger?</h2>
+      <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#C4C6CB] sm:text-base">
+        Explore our services or create your Lukexx Technology account to start your next step with clarity.
+      </p>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="{% url 'public:services' %}" class="btn-primary px-6 py-3">Explore Services</a>
+        <a href="{% url 'accounts:register' %}" class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3A3F4B] px-6 py-3 text-sm font-semibold text-white transition hover:border-[#D1AE6B] hover:text-[#D1AE6B]">
+          Get Started
+        </a>
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,120 @@
+/**
+ * Lukexx Technology — Lightweight Progressive Enhancement JS
+ * Handles: theme switching, mobile navigation drawer, accordions, password toggle,
+ * and client-side form submission loading states (prevents double-submit).
+ */
+(function () {
+  'use strict';
+
+  // ---- Theme management (light default, optional dark) ----
+  const THEME_KEY = 'lukexx_theme';
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(isDark));
+      btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+      const sun = btn.querySelector('[data-icon-sun]');
+      const moon = btn.querySelector('[data-icon-moon]');
+      if (sun && moon) {
+        sun.classList.toggle('hidden', !isDark);
+        moon.classList.toggle('hidden', isDark);
+      }
+    });
+  }
+
+  // Initialize from saved preference (default: light)
+  const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+  applyTheme(savedTheme);
+
+  document.addEventListener('click', function (e) {
+    const themeBtn = e.target.closest('[data-theme-toggle]');
+    if (themeBtn) {
+      const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+      return;
+    }
+
+    // ---- Mobile Navigation Drawer ----
+    const openNavBtn = e.target.closest('[data-nav-open]');
+    if (openNavBtn) {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      if (drawer) {
+        drawer.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        openNavBtn.setAttribute('aria-expanded', 'true');
+      }
+      return;
+    }
+
+    const closeNavBtn = e.target.closest('[data-nav-close]');
+    if (closeNavBtn) {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      const openBtn = document.querySelector('[data-nav-open]');
+      if (drawer) {
+        drawer.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+      }
+      return;
+    }
+
+    // ---- Accessible Accordion ----
+    const accTrigger = e.target.closest('[data-accordion-trigger]');
+    if (accTrigger) {
+      const panelId = accTrigger.getAttribute('aria-controls');
+      const panel = panelId ? document.getElementById(panelId) : null;
+      if (panel) {
+        const expanded = accTrigger.getAttribute('aria-expanded') === 'true';
+        accTrigger.setAttribute('aria-expanded', String(!expanded));
+        panel.classList.toggle('hidden', expanded);
+        const icon = accTrigger.querySelector('[data-accordion-icon]');
+        if (icon) icon.classList.toggle('rotate-180', !expanded);
+      }
+      return;
+    }
+
+    // ---- Password visibility toggle ----
+    const pwToggle = e.target.closest('[data-password-toggle]');
+    if (pwToggle) {
+      const inputId = pwToggle.getAttribute('data-password-toggle');
+      const input = inputId ? document.getElementById(inputId) : null;
+      if (input) {
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        pwToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+        pwToggle.setAttribute('aria-pressed', String(!showing));
+      }
+    }
+  });
+
+  // Escape key closes mobile drawer
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      if (drawer && !drawer.classList.contains('hidden')) {
+        drawer.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        const openBtn = document.querySelector('[data-nav-open]');
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+      }
+    }
+  });
+
+  // Prevent accidental double submission on POST forms
+  document.addEventListener('submit', function (e) {
+    const form = e.target;
+    if (form.dataset.noLoading === 'true') return;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn && !submitBtn.disabled) {
+      submitBtn.disabled = true;
+      const loadingText = submitBtn.dataset.loadingText;
+      if (loadingText) {
+        submitBtn.dataset.originalText = submitBtn.textContent.trim();
+        submitBtn.textContent = loadingText;
+      }
+    }
+  });
+})();

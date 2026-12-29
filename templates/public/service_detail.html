@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{{ service.title }} — Lukexx Technology{% endblock %}
+
+{% block content %}
+  <!-- Breadcrumb (helpful here per UI/UX Spec Section 5.4) -->
+  <div class="border-b border-[#E8E8E8] bg-[#F7F7F8] dark:border-[#1E222B] dark:bg-[#0E1117]">
+    <div class="container-lukexx py-3 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+      <a href="{% url 'public:services' %}" class="hover:text-[#17191E] dark:hover:text-white">Services</a>
+      <span class="mx-2">/</span>
+      <a href="{% url 'public:services' %}#{{ category.slug }}" class="hover:text-[#17191E] dark:hover:text-white">{{ category.short_title }}</a>
+      <span class="mx-2">/</span>
+      <span class="font-medium text-[#17191E] dark:text-[#E8E8E8]">{{ service.title }}</span>
+    </div>
+  </div>
+
+  <!-- Reusable Service Detail Layout -->
+  <section class="py-12 lg:py-16">
+    <div class="container-lukexx grid gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-8">
+        <span class="eyebrow">{{ category.title }}</span>
+        <h1 class="mt-4 font-heading text-3xl font-bold tracking-tight text-[#17191E] sm:text-4xl dark:text-white">
+          {{ service.title }}
+        </h1>
+        <p class="mt-4 text-base leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+          {{ service.description }}
+        </p>
+
+        {% if category.notice %}
+          <div class="mt-6 rounded-xl border border-[#C6A15B]/40 bg-[#C6A15B]/10 p-4 text-sm text-[#6B501B] dark:border-[#D1AE6B]/30 dark:bg-[#D1AE6B]/10 dark:text-[#E7D0A0]">
+            {{ category.notice }}
+          </div>
+        {% endif %}
+
+        <div class="mt-10 space-y-8">
+          <div>
+            <h2 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Key Benefits</h2>
+            <ul class="mt-4 space-y-2.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">
+              {% for benefit in service.benefits %}
+                <li class="flex items-start gap-2.5">
+                  <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#8A6A28] dark:text-[#D1AE6B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                  <span>{{ benefit }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <div>
+            <h2 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Requirements</h2>
+            <ul class="mt-4 space-y-2.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">
+              {% for req in service.requirements %}
+                <li class="flex items-start gap-2.5">
+                  <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C6A15B]"></span>
+                  <span>{{ req }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <div>
+            <h2 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Required Documents</h2>
+            <ul class="mt-4 space-y-2.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">
+              {% for doc in service.documents %}
+                <li class="flex items-start gap-2.5">
+                  <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#5B606B] dark:text-[#9CA0A8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/></svg>
+                  <span>{{ doc }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Action Card -->
+      <aside class="lg:col-span-4">
+        <div class="card-surface sticky top-24">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Pricing Approach</p>
+          <p class="mt-2 font-heading text-base font-semibold text-[#17191E] dark:text-white">
+            {{ service.pricing_label }}
+          </p>
+          <p class="mt-2 text-xs leading-relaxed text-[#5B606B] dark:text-[#9CA0A8]">
+            Final fees, timelines and requirements are confirmed clearly before work begins.
+          </p>
+          <div class="mt-6 space-y-2.5">
+            <a href="{% url 'accounts:register' %}?next=/portal/&amp;service={{ service.slug }}" class="btn-primary w-full">
+              Apply for Service
+            </a>
+            <a href="{% url 'public:contact' %}?mode=consultation&amp;service={{ service.title|urlencode }}" class="btn-outline w-full">
+              Book a Consultation
+            </a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    {% if related_services %}
+      <div class="container-lukexx mt-16 border-t border-[#E8E8E8] pt-12 dark:border-[#1E222B]">
+        <h2 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">More in {{ category.title }}</h2>
+        <div class="mt-6 grid gap-5 md:grid-cols-3">
+          {% for item in related_services %}
+            <a href="{% url 'public:service_detail' item.slug %}" class="card-interactive block">
+              <h3 class="font-heading text-sm font-semibold text-[#17191E] dark:text-white">{{ item.title }}</h3>
+              <p class="mt-1.5 text-xs leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">{{ item.summary }}</p>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

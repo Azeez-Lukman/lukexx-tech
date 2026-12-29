@@ -21,4 +21,4 @@
 - [x] Brand logos stored in `static/images/` (`lukexx-logo-full.jpg`, `lukexx-logo-mark.jpg`)
 
 ## Approval Gate
-- [ ] Project owner approval to start **Phase 1 — Public Website Frontend**
+- [x] Project owner approval to start **Phase 1 — Public Website Frontend** *(approved 2026-12-28)*

@@ -1,0 +1,67 @@
+{% load static %}
+<footer class="border-t border-[#232730] bg-[#0B0D11] text-[#C4C6CB]">
+  <div class="container-lukexx py-14">
+    <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <!-- Brand Column using full official logo lockup on dark surface -->
+      <div class="lg:col-span-1">
+        <a href="{% url 'public:home' %}" class="inline-block" aria-label="Lukexx Technology home">
+          <img src="{% static 'images/lukexx-logo-full.png' %}" alt="Lukexx Technology" class="h-24 w-auto object-contain">
+        </a>
+        <p class="mt-4 text-sm leading-relaxed text-[#A8ABB3]">
+          Your Trusted Partner in Business Growth &amp; Technology. Helping entrepreneurs and businesses establish, manage and grow sustainable enterprises.
+        </p>
+      </div>
+
+      <!-- Quick Navigation -->
+      <div>
+        <h3 class="font-heading text-sm font-semibold text-white">Company</h3>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li><a href="{% url 'public:home' %}" class="transition hover:text-[#D1AE6B]">Home</a></li>
+          <li><a href="{% url 'public:about' %}" class="transition hover:text-[#D1AE6B]">About Us</a></li>
+          <li><a href="{% url 'public:services' %}" class="transition hover:text-[#D1AE6B]">Services</a></li>
+          <li><a href="{% url 'public:business_growth' %}" class="transition hover:text-[#D1AE6B]">Business Growth</a></li>
+          <li><a href="{% url 'public:contact' %}" class="transition hover:text-[#D1AE6B]">Contact</a></li>
+          <li><a href="{% url 'accounts:login' %}" class="transition hover:text-[#D1AE6B]">Client Portal</a></li>
+        </ul>
+      </div>
+
+      <!-- Service Categories -->
+      <div>
+        <h3 class="font-heading text-sm font-semibold text-white">Service Categories</h3>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          <li><a href="{% url 'public:services' %}#cac-registration" class="transition hover:text-[#D1AE6B]">CAC Registration &amp; Services</a></li>
+          <li><a href="{% url 'public:services' %}#nin-services" class="transition hover:text-[#D1AE6B]">NIN Registration &amp; Services</a></li>
+          <li><a href="{% url 'public:services' %}#trademark-ip" class="transition hover:text-[#D1AE6B]">Trademark &amp; IP Services</a></li>
+          <li><a href="{% url 'public:services' %}#website-digital" class="transition hover:text-[#D1AE6B]">Website &amp; Digital Growth</a></li>
+          <li><a href="{% url 'public:services' %}#business-consultancy" class="transition hover:text-[#D1AE6B]">Business Consultancy</a></li>
+        </ul>
+      </div>
+
+      <!-- Contact (clearly marked placeholders where final details are pending) -->
+      <div>
+        <h3 class="font-heading text-sm font-semibold text-white">Get in Touch</h3>
+        <ul class="mt-4 space-y-2.5 text-sm text-[#A8ABB3]">
+          <li>Nigeria</li>
+          <li>Email: <span class="text-[#C4C6CB]">[Approved email pending]</span></li>
+          <li>Phone: <span class="text-[#C4C6CB]">[Approved phone pending]</span></li>
+          <li>
+            <a href="{% url 'public:contact' %}" class="inline-flex items-center gap-1.5 font-medium text-[#D1AE6B] transition hover:underline">
+              Send an enquiry
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/>
+              </svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#1E222B] pt-6 text-xs text-[#8E929B] sm:flex-row sm:items-center">
+      <p>&copy; {% now "Y" %} Lukexx Business and Technology Limited. All rights reserved.</p>
+      <div class="flex flex-wrap items-center gap-5">
+        <a href="{% url 'public:privacy' %}" class="transition hover:text-[#D1AE6B]">Privacy Policy</a>
+        <a href="{% url 'public:terms' %}" class="transition hover:text-[#D1AE6B]">Terms of Service</a>
+      </div>
+    </div>
+  </div>
+</footer>
