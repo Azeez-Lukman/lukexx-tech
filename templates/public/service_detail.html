@@ -38,7 +38,7 @@
             <ul class="mt-4 space-y-2.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">
               {% for benefit in service.benefits %}
                 <li class="flex items-start gap-2.5">
-                  <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#8A6A28] dark:text-[#D1AE6B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                  <i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-[#8A6A28] dark:text-[#D1AE6B]" aria-hidden="true"></i>
                   <span>{{ benefit }}</span>
                 </li>
               {% endfor %}
@@ -62,7 +62,7 @@
             <ul class="mt-4 space-y-2.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">
               {% for doc in service.documents %}
                 <li class="flex items-start gap-2.5">
-                  <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#5B606B] dark:text-[#9CA0A8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/></svg>
+                  <i data-lucide="file-text" class="mt-0.5 h-4 w-4 shrink-0 text-[#5B606B] dark:text-[#9CA0A8]" aria-hidden="true"></i>
                   <span>{{ doc }}</span>
                 </li>
               {% endfor %}
