@@ -2,30 +2,92 @@
 {% load static %}
 
 {% block body_layout %}
-  <div class="flex min-h-screen flex-col bg-[#F7F7F8] dark:bg-[#0B0D11]">
-    <header class="border-b border-[#E8E8E8] bg-white dark:border-[#1E222B] dark:bg-[#0B0D11]">
-      <div class="container-lukexx flex h-16 items-center justify-between">
-        <a href="{% url 'public:home' %}" class="flex items-center gap-2.5">
-          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0B0D11] p-1.5 ring-1 ring-[#C6A15B]/30 dark:bg-transparent dark:p-0 dark:ring-0">
+  <div class="grid min-h-screen bg-[#F7F7F8] lg:grid-cols-12 dark:bg-[#0B0D11]">
+    <!-- Executive Brand Panel (Desktop Left) -->
+    <aside class="relative hidden flex-col justify-between overflow-hidden bg-[#0B0D11] p-10 text-white lg:col-span-5 lg:flex xl:p-14">
+      <img src="{% static 'images/hero-bg.jpg' %}" alt="" aria-hidden="true"
+        class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35">
+      <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0D11]/90 via-[#0B0D11]/85 to-[#0B0D11]/95"></div>
+      <div class="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-[#D1AE6B]/40 to-transparent"></div>
+
+      <div class="relative z-10">
+        <a href="{% url 'public:home' %}" class="inline-flex items-center gap-3">
+          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-black/50 p-1.5 ring-1 ring-[#D1AE6B]/35">
+            <img src="{% static 'images/lukexx-logo-mark.png' %}" alt="Lukexx Technology" class="h-full w-full object-contain">
+          </span>
+          <span class="flex flex-col leading-none">
+            <span class="font-heading text-base font-bold tracking-[0.16em] text-white">LUKEXX</span>
+            <span class="mt-0.5 text-[10px] font-medium tracking-[0.22em] text-[#D1AE6B]">TECHNOLOGY</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="relative z-10 max-w-md">
+        <p class="border-l-2 border-[#D1AE6B] pl-3.5 font-heading text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
+          Client &amp; Staff Portal
+        </p>
+        <h2 class="mt-4 font-heading text-3xl font-semibold leading-snug tracking-tight text-white">
+          One partner. From business idea to business growth.
+        </h2>
+        <ul class="mt-8 space-y-4 text-sm text-[#D8DAE0]">
+          <li class="flex items-start gap-3">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D1AE6B]/15 text-[#D1AE6B]">
+              <i data-lucide="layout-dashboard" class="h-4 w-4" aria-hidden="true"></i>
+            </span>
+            <span>Track service applications, invoices and milestones from one clean dashboard.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D1AE6B]/15 text-[#D1AE6B]">
+              <i data-lucide="folder-open" class="h-4 w-4" aria-hidden="true"></i>
+            </span>
+            <span>Upload identity &amp; business documents privately with controlled access.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D1AE6B]/15 text-[#D1AE6B]">
+              <i data-lucide="shield-check" class="h-4 w-4" aria-hidden="true"></i>
+            </span>
+            <span>Role-based security and verified compliance tracking built in from day one.</span>
+          </li>
+        </ul>
+      </div>
+
+      <p class="relative z-10 text-xs text-[#8E929B]">
+        &copy; {% now "Y" %} Lukexx Business and Technology Limited
+      </p>
+    </aside>
+
+    <!-- Form Column (Right on Desktop, Full on Mobile) -->
+    <div class="flex min-h-screen flex-col lg:col-span-7">
+      <header class="flex h-16 items-center justify-between border-b border-[#E8E8E8] bg-white px-4 sm:px-8 lg:border-b-0 lg:bg-transparent dark:border-[#1E222B] dark:bg-[#0B0D11] lg:dark:bg-transparent">
+        <a href="{% url 'public:home' %}" class="flex items-center gap-2.5 lg:hidden">
+          <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0B0D11] p-1.5 ring-1 ring-[#C6A15B]/30">
             <img src="{% static 'images/lukexx-logo-mark.png' %}" alt="Lukexx Technology" class="h-full w-full object-contain">
           </span>
           <span class="font-heading text-sm font-bold tracking-[0.14em] text-[#17191E] dark:text-white">LUKEXX</span>
         </a>
-        <a href="{% url 'public:home' %}" class="btn-ghost text-xs">
-          Back to website
-        </a>
-      </div>
-    </header>
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" data-theme-toggle aria-label="Switch to dark theme" aria-pressed="false"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#4B505A] hover:bg-[#E8E8E8]/60 dark:text-[#C4C6CB] dark:hover:bg-[#17191E]">
+            <i data-lucide="moon" data-icon-moon class="h-[18px] w-[18px]" aria-hidden="true"></i>
+            <i data-lucide="sun" data-icon-sun class="hidden h-[18px] w-[18px]" aria-hidden="true"></i>
+          </button>
+          <a href="{% url 'public:home' %}" class="btn-ghost text-xs">
+            <i data-lucide="arrow-left" class="h-3.5 w-3.5" aria-hidden="true"></i>
+            Back to website
+          </a>
+        </div>
+      </header>
 
-    <main id="main-content" class="flex flex-1 items-center justify-center px-4 py-12">
-      <div class="w-full max-w-md space-y-4">
-        {% include "components/alerts.html" %}
-        {% block auth_content %}{% endblock %}
-      </div>
-    </main>
+      <main id="main-content" class="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
+        <div class="w-full max-w-md space-y-4">
+          {% include "components/alerts.html" %}
+          {% block auth_content %}{% endblock %}
+        </div>
+      </main>
 
-    <footer class="py-5 text-center text-xs text-[#5B606B] dark:text-[#8E929B]">
-      &copy; {% now "Y" %} Lukexx Business and Technology Limited
-    </footer>
+      <footer class="py-4 text-center text-xs text-[#5B606B] lg:hidden dark:text-[#8E929B]">
+        &copy; {% now "Y" %} Lukexx Business and Technology Limited
+      </footer>
+    </div>
   </div>
 {% endblock %}

@@ -89,3 +89,26 @@ def verify_email_view(request):
             return redirect("accounts:login")
         messages.error(request, "This verification link is invalid or has expired.")
     return render(request, "authentication/verify_email.html", {"verified": verified})
+
+
+@require_POST
+def resend_verification_view(request):
+    from apps.notifications.services import notify_user
+    from django.urls import reverse
+    from .services import generate_verification_token
+
+    email = (request.POST.get("email") or "").strip().lower()
+    user = User.objects.filter(email=email, email_verified=False, is_active=True).first()
+    if user:
+        token = generate_verification_token(user)
+        verify_path = f"{reverse('accounts:verify_email')}?token={token}"
+        notify_user(
+            recipient=user,
+            title="Verify your email address",
+            message=f"Please verify your email address using this link:\n{verify_path}\n\nThis link expires in 48 hours.",
+            event_type="account_verification_resend",
+            link_url=verify_path,
+        )
+    # Safe neutral response (never leaks account existence)
+    messages.success(request, "If an unverified account matches that email, a new verification link has been sent.")
+    return redirect("accounts:verify_email")
