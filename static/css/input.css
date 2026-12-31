@@ -98,7 +98,7 @@
   }
 
   .lkx-select-option {
-    @apply flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm text-[#17191E] transition hover:bg-[#C6A15B]/12 hover:text-[#17191E] dark:text-[#E8E8E8] dark:hover:bg-[#D1AE6B]/15 dark:hover:text-white;
+    @apply flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm text-[#17191E] transition hover:bg-[#C6A15B]/10 hover:text-[#17191E] dark:text-[#E8E8E8] dark:hover:bg-[#D1AE6B]/15 dark:hover:text-white;
   }
 
   .lkx-select-option[data-selected="true"] {
