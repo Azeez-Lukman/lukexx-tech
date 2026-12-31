@@ -1,43 +1,129 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Business Growth Journey — Lukexx Technology{% endblock %}
 
 {% block content %}
-  <section class="border-b border-[#E8E8E8] py-16 lg:py-20 dark:border-[#1E222B]">
-    <div class="container-lukexx max-w-3xl">
-      <span class="eyebrow">Five-Stage Framework</span>
-      <h1 class="mt-4 font-heading text-3xl font-bold tracking-tight text-[#17191E] sm:text-4xl dark:text-white">
-        One partner from idea to sustainable growth.
-      </h1>
-      <p class="mt-4 text-base leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
-        Every business progresses differently. Our five-stage framework helps you understand what matters right now—without restricting your access to any Lukexx service.
-      </p>
+  <!-- Dark Editorial Header Band (cohesive with Home, About & Services) -->
+  <section class="relative overflow-hidden bg-[#0B0D11]">
+    <img src="{% static 'images/growth-bg.jpg' %}" alt="" aria-hidden="true"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-30">
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0D11]/95 via-[#0B0D11]/88 to-[#0B0D11]/70"></div>
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D1AE6B]/60 to-transparent"></div>
+
+    <div class="container-lukexx relative py-20 lg:py-24">
+      <div class="max-w-3xl">
+        <p class="border-l-2 border-[#D1AE6B] pl-3.5 font-heading text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
+          Five-Stage Framework
+        </p>
+        <h1 class="mt-5 font-heading text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[3rem]">
+          One partner from idea to sustainable growth.
+        </h1>
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#D8DAE0] sm:text-lg">
+          Every business progresses differently. Our five-stage framework helps you understand what matters right now—without restricting your access to any Lukexx service.
+        </p>
+      </div>
     </div>
   </section>
 
-  <section class="py-16">
-    <div class="container-lukexx space-y-6">
+  <!-- Sticky Stage Jump Strip -->
+  <div class="sticky top-[72px] z-30 border-b border-[#E8E8E8] bg-white/95 backdrop-blur dark:border-[#1E222B] dark:bg-[#0F1218]/95">
+    <div class="container-lukexx flex items-center gap-2 overflow-x-auto py-3">
       {% for stage in journey_stages %}
-        <article class="card-surface grid gap-6 md:grid-cols-12 md:items-center">
-          <div class="md:col-span-3">
-            <span class="font-heading text-xs font-bold tracking-[0.16em] text-[#8A6A28] dark:text-[#D1AE6B]">STAGE {{ stage.number }}</span>
-            <h2 class="mt-1.5 font-heading text-xl font-semibold text-[#17191E] dark:text-white">{{ stage.title }}</h2>
-          </div>
-          <div class="md:col-span-6">
-            <p class="text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">{{ stage.summary }}</p>
-            <div class="mt-3 flex flex-wrap gap-2">
-              {% for need in stage.needs %}
-                <span class="rounded-full border border-[#E8E8E8] bg-[#F7F7F8] px-3 py-1 text-xs font-medium text-[#17191E] dark:border-[#262932] dark:bg-[#0B0D11] dark:text-[#C4C6CB]">{{ need }}</span>
-              {% endfor %}
-            </div>
-          </div>
-          <div class="md:col-span-3 md:text-right">
-            <a href="{% url 'public:services' %}#{{ stage.related_category }}" class="btn-outline w-full md:w-auto">
-              {{ stage.related_label }}
-            </a>
-          </div>
-        </article>
+        <a href="#stage-{{ stage.number }}"
+          class="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#E8E8E8] bg-[#F7F7F8] px-3.5 py-1.5 text-xs font-semibold text-[#17191E] transition hover:border-[#C6A15B] hover:bg-[#C6A15B]/10 dark:border-[#262932] dark:bg-[#12151B] dark:text-[#E8E8E8] dark:hover:border-[#D1AE6B]">
+          <span class="font-heading text-[10px] font-bold text-[#8A6A28] dark:text-[#D1AE6B]">{{ stage.number }}</span>
+          <span>{{ stage.title }}</span>
+        </a>
       {% endfor %}
+    </div>
+  </div>
+
+  <!-- Structured Editorial Vertical Timeline -->
+  <section class="py-16 lg:py-24">
+    <div class="container-lukexx max-w-5xl">
+      <div class="relative space-y-6 before:absolute before:bottom-6 before:left-6 before:top-6 before:hidden before:w-px before:bg-gradient-to-b before:from-[#C6A15B]/60 before:via-[#E8E8E8] before:to-[#C6A15B]/60 md:before:block dark:before:via-[#262932]">
+        {% for stage in journey_stages %}
+          <article id="stage-{{ stage.number }}" class="group relative scroll-mt-36 md:pl-20">
+            <!-- Stage Marker Node -->
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#C6A15B]/40 bg-[#17191E] text-[#D1AE6B] shadow-sm md:absolute md:left-0 md:top-6 md:mb-0 dark:bg-[#12151B]">
+              {% if stage.number == "01" %}
+                <i data-lucide="lightbulb" class="h-5 w-5" aria-hidden="true"></i>
+              {% elif stage.number == "02" %}
+                <i data-lucide="rocket" class="h-5 w-5" aria-hidden="true"></i>
+              {% elif stage.number == "03" %}
+                <i data-lucide="globe" class="h-5 w-5" aria-hidden="true"></i>
+              {% elif stage.number == "04" %}
+                <i data-lucide="trending-up" class="h-5 w-5" aria-hidden="true"></i>
+              {% else %}
+                <i data-lucide="shield-check" class="h-5 w-5" aria-hidden="true"></i>
+              {% endif %}
+            </div>
+
+            <!-- Stage Card -->
+            <div class="rounded-2xl border border-[#E8E8E8] bg-white p-6 transition hover:border-[#C6A15B]/70 hover:shadow-sm sm:p-8 dark:border-[#232730] dark:bg-[#12151B] dark:hover:border-[#D1AE6B]/60">
+              <div class="grid gap-6 md:grid-cols-12 md:items-center">
+                <div class="md:col-span-8">
+                  <span class="font-heading text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A6A28] dark:text-[#D1AE6B]">
+                    Stage {{ stage.number }}
+                  </span>
+                  <h2 class="mt-1.5 font-heading text-2xl font-semibold tracking-tight text-[#17191E] dark:text-white">
+                    {{ stage.title }}
+                  </h2>
+                  <p class="mt-2.5 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+                    {{ stage.summary }}
+                  </p>
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    {% for need in stage.needs %}
+                      <span class="inline-flex items-center gap-1.5 rounded-full border border-[#E8E8E8] bg-[#F7F7F8] px-3 py-1 text-xs font-medium text-[#17191E] dark:border-[#262932] dark:bg-[#0B0D11] dark:text-[#C4C6CB]">
+                        <span class="h-1.5 w-1.5 rounded-full bg-[#C6A15B]" aria-hidden="true"></span>
+                        {{ need }}
+                      </span>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div class="md:col-span-4 md:text-right">
+                  <a href="{% url 'public:services' %}#{{ stage.related_category }}" class="btn-outline w-full md:w-auto">
+                    {{ stage.related_label }}
+                    <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      <!-- Subtle Unrestricted Access Note -->
+      <div class="mt-10 flex items-start gap-3 border-l-2 border-[#C6A15B] bg-[#F7F7F8] px-5 py-4 text-sm text-[#4B505A] dark:border-[#D1AE6B] dark:bg-[#12151B] dark:text-[#C4C6CB]">
+        <i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0 text-[#8A6A28] dark:text-[#D1AE6B]" aria-hidden="true"></i>
+        <p>You can request services from <strong>any</strong> category regardless of your business stage—these stages simply help you prioritise what comes next.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Executive CTA Band -->
+  <section class="relative overflow-hidden bg-[#17191E] py-16 text-white lg:py-20">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D1AE6B]/50 to-transparent"></div>
+    <div class="container-lukexx flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+      <div class="max-w-xl">
+        <p class="border-l-2 border-[#D1AE6B] pl-3 font-heading text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
+          Start Today
+        </p>
+        <h2 class="mt-3 font-heading text-2xl font-semibold text-white">
+          Ready to take your next step with clarity?
+        </h2>
+        <p class="mt-2 text-sm text-[#C4C6CB]">
+          Create your client account to track applications, manage business profiles and monitor progress over time.
+        </p>
+      </div>
+      <div class="flex shrink-0 flex-wrap gap-3">
+        <a href="{% url 'accounts:register' %}" class="btn-primary px-6 py-3">Get Started</a>
+        <a href="{% url 'public:contact' %}?mode=consultation" class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3A3F4B] px-6 py-3 text-sm font-semibold text-white transition hover:border-[#D1AE6B] hover:text-[#D1AE6B]">
+          Book a Consultation
+        </a>
+      </div>
     </div>
   </section>
 {% endblock %}
