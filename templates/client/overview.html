@@ -4,116 +4,192 @@
 {% block page_heading %}Overview{% endblock %}
 
 {% block portal_content %}
-  <!-- Welcome Header -->
-  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-    <div>
-      <h1 class="font-heading text-2xl font-bold text-[#17191E] dark:text-white">Welcome back, {{ first_name }}.</h1>
-      <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Here’s an overview of your services and business activities.</p>
+  <!-- Executive Charcoal Welcome Banner -->
+  <section class="relative overflow-hidden rounded-2xl border border-[#232730] bg-[#17191E] p-6 text-white sm:p-8">
+    <div class="absolute inset-x-0 top-0 h-1 bg-[#D1AE6B]"></div>
+    <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+      <div>
+        <p class="border-l-2 border-[#D1AE6B] pl-3 font-heading text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
+          Client Portal Overview
+        </p>
+        <h1 class="mt-3 font-heading text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Welcome back, {{ first_name }}.
+        </h1>
+        <p class="mt-1.5 text-sm text-[#C4C6CB]">
+          Here’s a clear snapshot of your applications, businesses and updates.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <a href="{% url 'portal:new_application' %}" class="btn-primary">
+          <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+          Apply for a Service
+        </a>
+        <a href="{% url 'portal:businesses' %}" class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#3A3F4B] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#D1AE6B] hover:text-[#D1AE6B]">
+          Add a Business
+        </a>
+      </div>
     </div>
-    <div class="flex flex-wrap gap-2.5">
-      <a href="{% url 'portal:new_application' %}" class="btn-primary">Apply for a Service</a>
-      <a href="{% url 'portal:businesses' %}" class="btn-outline">Add a Business</a>
-    </div>
-  </div>
+  </section>
 
-  <!-- Summary KPIs -->
+  <!-- Summary KPIs with Lucide Icon Badges -->
   <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="card-surface">
-      <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Active Applications</p>
-      <p class="mt-2 font-heading text-2xl font-bold text-[#17191E] dark:text-white">{{ active_count }}</p>
-    </div>
-    <div class="card-surface">
-      <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Pending Actions</p>
-      <p class="mt-2 font-heading text-2xl font-bold text-[#B45309] dark:text-[#FBBF24]">{{ pending_actions_count }}</p>
-    </div>
-    <div class="card-surface">
-      <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Outstanding Payments</p>
-      <p class="mt-2 font-heading text-2xl font-bold text-[#17191E] dark:text-white">{{ outstanding_invoices }}</p>
-    </div>
-    <div class="card-surface">
-      <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Completed Services</p>
-      <p class="mt-2 font-heading text-2xl font-bold text-[#15803D] dark:text-[#4ADE80]">{{ completed_count }}</p>
-    </div>
+    <a href="{% url 'portal:applications' %}" class="group rounded-2xl border border-[#E8E8E8] bg-white p-5 transition hover:border-[#C6A15B]/70 hover:shadow-sm dark:border-[#232730] dark:bg-[#12151B]">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Active Applications</p>
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+          <i data-lucide="clipboard-list" class="h-4 w-4" aria-hidden="true"></i>
+        </span>
+      </div>
+      <p class="mt-3 font-heading text-3xl font-bold text-[#17191E] dark:text-white">{{ active_count }}</p>
+      <p class="mt-1 text-[11px] font-medium text-[#8A6A28] opacity-0 transition group-hover:opacity-100 dark:text-[#D1AE6B]">View applications &rarr;</p>
+    </a>
+
+    <a href="{% url 'portal:documents' %}" class="group rounded-2xl border border-[#E8E8E8] bg-white p-5 transition hover:border-[#C6A15B]/70 hover:shadow-sm dark:border-[#232730] dark:bg-[#12151B]">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Pending Actions</p>
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+          <i data-lucide="alert-circle" class="h-4 w-4" aria-hidden="true"></i>
+        </span>
+      </div>
+      <p class="mt-3 font-heading text-3xl font-bold text-[#B45309] dark:text-[#FBBF24]">{{ pending_actions_count }}</p>
+      <p class="mt-1 text-[11px] font-medium text-[#8A6A28] opacity-0 transition group-hover:opacity-100 dark:text-[#D1AE6B]">Check actions &rarr;</p>
+    </a>
+
+    <a href="{% url 'portal:payments' %}" class="group rounded-2xl border border-[#E8E8E8] bg-white p-5 transition hover:border-[#C6A15B]/70 hover:shadow-sm dark:border-[#232730] dark:bg-[#12151B]">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Outstanding Payments</p>
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#C6A15B]/15 text-[#8A6A28] dark:bg-[#D1AE6B]/15 dark:text-[#D1AE6B]">
+          <i data-lucide="receipt" class="h-4 w-4" aria-hidden="true"></i>
+        </span>
+      </div>
+      <p class="mt-3 font-heading text-3xl font-bold text-[#17191E] dark:text-white">{{ outstanding_invoices }}</p>
+      <p class="mt-1 text-[11px] font-medium text-[#8A6A28] opacity-0 transition group-hover:opacity-100 dark:text-[#D1AE6B]">Open payments &rarr;</p>
+    </a>
+
+    <a href="{% url 'portal:applications' %}" class="group rounded-2xl border border-[#E8E8E8] bg-white p-5 transition hover:border-[#C6A15B]/70 hover:shadow-sm dark:border-[#232730] dark:bg-[#12151B]">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Completed Services</p>
+        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-green-50 text-green-700 dark:bg-green-950/50 dark:text-green-300">
+          <i data-lucide="check-circle-2" class="h-4 w-4" aria-hidden="true"></i>
+        </span>
+      </div>
+      <p class="mt-3 font-heading text-3xl font-bold text-[#15803D] dark:text-[#4ADE80]">{{ completed_count }}</p>
+      <p class="mt-1 text-[11px] font-medium text-[#8A6A28] opacity-0 transition group-hover:opacity-100 dark:text-[#D1AE6B]">View history &rarr;</p>
+    </a>
   </div>
 
   <div class="mt-6 grid gap-6 lg:grid-cols-12">
-    <!-- Left Column: Pending Actions + Recent Applications -->
+    <!-- Left Column: Action Required + Recent Applications -->
     <div class="space-y-6 lg:col-span-8">
       {% if action_doc %}
-      <section class="rounded-xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900/50 dark:bg-amber-950/25">
-        <h2 class="font-heading text-sm font-semibold text-amber-900 dark:text-amber-200">Action Required</h2>
-        <div class="mt-3 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <p class="text-sm font-medium text-[#17191E] dark:text-white">Replace rejected document: {{ action_doc.title }}</p>
-            <p class="text-xs text-[#4B505A] dark:text-[#C4C6CB]">{{ action_doc.rejection_reason|default:"Please review and upload a replacement." }}</p>
+        <section class="flex flex-col justify-between gap-4 rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/70 p-5 sm:flex-row sm:items-center dark:border-amber-900/50 dark:bg-amber-950/25">
+          <div class="flex items-start gap-3">
+            <i data-lucide="file-warning" class="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true"></i>
+            <div>
+              <p class="font-heading text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">Action Required</p>
+              <p class="mt-0.5 text-sm font-semibold text-[#17191E] dark:text-white">Replace rejected document: {{ action_doc.title }}</p>
+              <p class="mt-0.5 text-xs text-[#4B505A] dark:text-[#C4C6CB]">{{ action_doc.rejection_reason|default:"Please review and upload a replacement file." }}</p>
+            </div>
           </div>
-          <a href="{% url 'portal:documents' %}" class="btn-charcoal shrink-0 text-xs">Upload Document</a>
-        </div>
-      </section>
+          <a href="{% url 'portal:documents' %}" class="btn-charcoal shrink-0 text-xs">Upload Replacement</a>
+        </section>
       {% endif %}
 
-      <!-- Active / Recent Applications -->
-      <section class="card-surface">
-        <div class="flex items-center justify-between">
-          <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Recent Applications</h2>
-          <a href="{% url 'portal:applications' %}" class="text-xs font-semibold text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">View all</a>
+      <section class="rounded-2xl border border-[#E8E8E8] bg-white p-6 dark:border-[#232730] dark:bg-[#12151B]">
+        <div class="flex items-center justify-between border-b border-[#E8E8E8] pb-4 dark:border-[#232730]">
+          <div>
+            <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Recent Applications</h2>
+            <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">Your latest service requests and current status.</p>
+          </div>
+          <a href="{% url 'portal:applications' %}" class="inline-flex items-center gap-1 text-xs font-semibold text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">
+            View all
+            <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+          </a>
         </div>
-        <div class="mt-4 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+
+        <div class="divide-y divide-[#E8E8E8] dark:divide-[#232730]">
           {% for app in applications %}
             <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-              <div>
-                <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ app.service }}</p>
-                <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ app.ref }} · {{ app.business }} · Updated {{ app.updated }}</p>
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-[#17191E] dark:text-white">{{ app.service }}</p>
+                <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+                  <span class="font-mono">{{ app.ref }}</span> &middot; {{ app.business }} &middot; Updated {{ app.updated }}
+                </p>
               </div>
-              <div class="flex items-center gap-3">
+              <div class="flex shrink-0 items-center gap-3">
                 {% include "components/status_badge.html" with label=app.status tone=app.tone %}
-                <a href="{% url 'portal:application_detail' app.ref %}" class="text-xs font-semibold text-[#17191E] hover:text-[#8A6A28] dark:text-[#D1AE6B]">View Details</a>
+                <a href="{% url 'portal:application_detail' app.ref %}" class="text-xs font-semibold text-[#17191E] transition hover:text-[#8A6A28] dark:text-[#D1AE6B]">
+                  Details
+                </a>
               </div>
             </div>
           {% empty %}
-            <p class="py-6 text-center text-sm text-[#5B606B] dark:text-[#9CA0A8]">No applications yet. <a href="{% url 'portal:new_application' %}" class="font-semibold text-[#8A6A28] underline dark:text-[#D1AE6B]">Apply for your first service</a>.</p>
+            <div class="py-10 text-center">
+              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F7F7F8] text-[#5B606B] dark:bg-[#17191E] dark:text-[#9CA0A8]">
+                <i data-lucide="inbox" class="h-6 w-6" aria-hidden="true"></i>
+              </div>
+              <h3 class="mt-3 font-heading text-sm font-semibold text-[#17191E] dark:text-white">No applications yet</h3>
+              <p class="mx-auto mt-1 max-w-sm text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+                Start your first CAC registration, website project or consultancy request in minutes.
+              </p>
+              <a href="{% url 'portal:new_application' %}" class="btn-primary mt-5 text-xs">Apply for Your First Service</a>
+            </div>
           {% endfor %}
         </div>
       </section>
     </div>
 
-    <!-- Right Column: Business Snapshot + Recent Notifications -->
+    <!-- Right Column: My Businesses + Recent Updates -->
     <div class="space-y-6 lg:col-span-4">
-      <section class="card-surface">
-        <div class="flex items-center justify-between">
+      <section class="rounded-2xl border border-[#E8E8E8] bg-white p-6 dark:border-[#232730] dark:bg-[#12151B]">
+        <div class="flex items-center justify-between border-b border-[#E8E8E8] pb-3.5 dark:border-[#232730]">
           <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">My Businesses</h2>
           <a href="{% url 'portal:businesses' %}" class="text-xs font-semibold text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">Manage</a>
         </div>
         <div class="mt-4 space-y-3">
           {% for biz in businesses %}
-            <a href="{% url 'portal:business_detail' biz.id %}" class="block rounded-lg border border-[#E8E8E8] p-3.5 transition hover:border-[#C6A15B] dark:border-[#232730]">
+            <a href="{% url 'portal:business_detail' biz.id %}" class="block rounded-xl border border-[#E8E8E8] bg-[#F7F7F8]/60 p-4 transition hover:border-[#C6A15B] hover:bg-white dark:border-[#232730] dark:bg-[#0B0D11] dark:hover:border-[#D1AE6B]">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ biz.name }}</p>
+                <p class="truncate text-sm font-semibold text-[#17191E] dark:text-white">{{ biz.name }}</p>
                 {% include "components/status_badge.html" with label=biz.status tone=biz.status_tone %}
               </div>
               <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ biz.stage }}</p>
-              <p class="mt-1 text-[11px] text-[#8A6A28] dark:text-[#D1AE6B]">{{ biz.compliance_due }}</p>
+              {% if biz.compliance_due %}
+                <p class="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#8A6A28] dark:text-[#D1AE6B]">
+                  <i data-lucide="calendar-clock" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                  {{ biz.compliance_due.title }} · {{ biz.compliance_due.due_date|date:"d M Y" }}
+                </p>
+              {% endif %}
             </a>
           {% empty %}
-            <p class="py-6 text-center text-sm text-[#5B606B] dark:text-[#9CA0A8]">No applications yet. <a href="{% url 'portal:new_application' %}" class="font-semibold text-[#8A6A28] underline dark:text-[#D1AE6B]">Apply for your first service</a>.</p>
+            <div class="py-5 text-center">
+              <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">No business profiles added yet.</p>
+              <a href="{% url 'portal:businesses' %}" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">
+                Add a business profile
+                <i data-lucide="arrow-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+              </a>
+            </div>
           {% endfor %}
         </div>
       </section>
 
-      <section class="card-surface">
-        <div class="flex items-center justify-between">
+      <section class="rounded-2xl border border-[#E8E8E8] bg-white p-6 dark:border-[#232730] dark:bg-[#12151B]">
+        <div class="flex items-center justify-between border-b border-[#E8E8E8] pb-3.5 dark:border-[#232730]">
           <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Recent Updates</h2>
           <a href="{% url 'portal:notifications' %}" class="text-xs font-semibold text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">See all</a>
         </div>
-        <ul class="mt-4 space-y-3">
+        <ul class="mt-4 space-y-3.5">
           {% for n in notifications %}
-            <li class="text-xs">
-              <p class="font-semibold text-[#17191E] dark:text-white">{{ n.title }}</p>
-              <p class="mt-0.5 text-[#5B606B] dark:text-[#9CA0A8]">{{ n.detail }}</p>
-              <p class="mt-0.5 text-[11px] text-[#7C828D]">{{ n.time }}</p>
+            <li class="flex items-start gap-2.5 text-xs">
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if n.unread %}bg-[#C6A15B]{% else %}bg-[#D4D6DC] dark:bg-[#3A3F4B]{% endif %}"></span>
+              <div class="min-w-0">
+                <p class="font-semibold text-[#17191E] dark:text-white">{{ n.title }}</p>
+                <p class="mt-0.5 line-clamp-2 text-[#5B606B] dark:text-[#9CA0A8]">{{ n.detail }}</p>
+                <p class="mt-0.5 text-[11px] text-[#7C828D]">{{ n.time }}</p>
+              </div>
             </li>
           {% empty %}
-            <p class="py-6 text-center text-sm text-[#5B606B] dark:text-[#9CA0A8]">No applications yet. <a href="{% url 'portal:new_application' %}" class="font-semibold text-[#8A6A28] underline dark:text-[#D1AE6B]">Apply for your first service</a>.</p>
+            <li class="py-4 text-center text-xs text-[#5B606B] dark:text-[#9CA0A8]">You’re all caught up.</li>
           {% endfor %}
         </ul>
       </section>
