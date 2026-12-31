@@ -36,14 +36,42 @@
     initIcons();
   }
 
-  // Auto-dismiss alerts after configured duration (default 5 seconds)
+  // Auto-dismiss alerts strictly within configured duration (max 5 seconds total)
   function initAlerts() {
     document.querySelectorAll('[data-auto-dismiss]').forEach((el) => {
-      const delay = parseInt(el.getAttribute('data-auto-dismiss'), 10) || 5000;
+      const totalMs = Math.min(parseInt(el.getAttribute('data-auto-dismiss'), 10) || 5000, 5000);
+      const fadeMs = 300;
       setTimeout(() => {
         el.classList.add('opacity-0');
-        setTimeout(() => el.remove(), 500);
-      }, delay);
+        setTimeout(() => el.remove(), fadeMs);
+      }, Math.max(0, totalMs - fadeMs));
+    });
+  }
+
+  // Live countdown timer for 6-digit verification code expiry
+  function initCountdowns() {
+    document.querySelectorAll('[data-countdown-expires]').forEach((el) => {
+      const targetMs = parseInt(el.getAttribute('data-countdown-expires'), 10);
+      if (!targetMs) return;
+
+      function tick() {
+        const remainingSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+        if (remainingSec <= 0) {
+          el.textContent = 'Expired';
+          el.classList.add('text-[#B91C1C]', 'dark:text-red-400');
+          return false;
+        }
+        const mins = Math.floor(remainingSec / 60);
+        const secs = remainingSec % 60;
+        el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        return true;
+      }
+
+      if (tick()) {
+        const timer = setInterval(() => {
+          if (!tick()) clearInterval(timer);
+        }, 1000);
+      }
     });
   }
 
@@ -51,9 +79,13 @@
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAlerts);
+    document.addEventListener('DOMContentLoaded', () => {
+      initAlerts();
+      initCountdowns();
+    });
   } else {
     initAlerts();
+    initCountdowns();
   }
 
   document.addEventListener('click', function (e) {

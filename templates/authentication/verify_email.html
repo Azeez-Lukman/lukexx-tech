@@ -10,8 +10,14 @@
     </div>
     <h1 class="mt-4 font-heading text-2xl font-semibold text-[#17191E] dark:text-white">Enter verification code</h1>
     <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
-      We sent a <strong>6-digit code</strong>{% if pending_email %} to <span class="font-medium text-[#17191E] dark:text-white">{{ pending_email }}</span>{% else %} to your email address{% endif %}. It expires in 15 minutes.
+      We sent a <strong>6-digit code</strong>{% if pending_email %} to <span class="font-medium text-[#17191E] dark:text-white">{{ pending_email }}</span>{% else %} to your email address{% endif %}.
     </p>
+    {% if expires_at_ms %}
+      <p class="mt-2 text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">
+        Expires in
+        <span data-countdown-expires="{{ expires_at_ms }}" class="font-mono font-semibold text-[#8A6A28] dark:text-[#D1AE6B]">15:00</span>
+      </p>
+    {% endif %}
 
     <!-- Primary 6-Digit Code Form -->
     <form method="post" class="mt-6 space-y-4 text-left">

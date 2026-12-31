@@ -91,6 +91,8 @@ def password_reset_view(request):
 
 
 def verify_email_view(request):
+    from .models import EmailVerificationCode
+
     # Legacy signed link support
     token = request.GET.get("token")
     if token:
@@ -113,7 +115,21 @@ def verify_email_view(request):
         messages.error(request, "Invalid or expired 6-digit code. Please check your code and try again.")
         pending_email = email
 
-    return render(request, "authentication/verify_email.html", {"pending_email": pending_email})
+    expires_at_ms = None
+    if pending_email:
+        latest_code = (
+            EmailVerificationCode.objects.filter(user__email=pending_email, is_used=False)
+            .order_by("-created_at")
+            .first()
+        )
+        if latest_code:
+            expires_at_ms = int(latest_code.expires_at.timestamp() * 1000)
+
+    return render(
+        request,
+        "authentication/verify_email.html",
+        {"pending_email": pending_email, "expires_at_ms": expires_at_ms},
+    )
 
 
 @require_POST
