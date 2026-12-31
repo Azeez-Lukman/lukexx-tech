@@ -308,7 +308,20 @@ class LukexxIntegrationQATests(TestCase):
         self.assertTrue(
             EmailDeliveryRecord.objects.filter(
                 recipient_email=self.client_a_user.email,
-                event_type="account_verification",
+                event_type="account_verification_code",
                 status=EmailDeliveryRecord.Status.SENT,
             ).exists()
         )
+
+    def test_six_digit_verification_code_flow(self):
+        from apps.accounts.services import issue_verification_code, verify_email_code
+        code = issue_verification_code(self.client_b_user)
+        self.assertEqual(len(code), 6)
+        self.assertTrue(code.isdigit())
+        self.assertIsNone(verify_email_code(email=self.client_b_user.email, code="000001" if code != "000001" else "000002"))
+        verified = verify_email_code(email=self.client_b_user.email, code=code)
+        self.assertIsNotNone(verified)
+        self.client_b_user.refresh_from_db()
+        self.assertTrue(self.client_b_user.email_verified)
+        # Single-use: reusing the same code must fail
+        self.assertIsNone(verify_email_code(email=self.client_b_user.email, code=code))

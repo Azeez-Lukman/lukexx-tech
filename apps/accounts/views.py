@@ -9,7 +9,13 @@ from django.views.decorators.http import require_POST
 from apps.audit.services import log_audit_event
 
 from .models import User
-from .services import get_post_login_redirect, register_client_account, verify_email_token
+from .services import (
+    get_post_login_redirect,
+    issue_verification_code,
+    register_client_account,
+    verify_email_code,
+    verify_email_token,
+)
 
 
 def login_view(request):
@@ -60,7 +66,8 @@ def register_view(request):
                     password=password,
                     request=request,
                 )
-                messages.success(request, "Account created! Please check your email to verify your account.")
+                request.session["pending_verify_email"] = email
+                messages.success(request, "Account created! Enter the 6-digit verification code sent to your email.")
                 return redirect("accounts:verify_email")
             except ValidationError as exc:
                 for err in exc.messages:
@@ -84,36 +91,37 @@ def password_reset_view(request):
 
 
 def verify_email_view(request):
+    # Legacy signed link support
     token = request.GET.get("token")
-    verified = False
     if token:
         user = verify_email_token(token)
         if user:
-            verified = True
             messages.success(request, "Your email has been verified. You can now sign in.")
             return redirect("accounts:login")
         messages.error(request, "This verification link is invalid or has expired.")
-    return render(request, "authentication/verify_email.html", {"verified": verified})
+
+    pending_email = request.session.get("pending_verify_email", "")
+
+    if request.method == "POST":
+        email = (request.POST.get("email") or pending_email).strip().lower()
+        code = (request.POST.get("code") or "").strip()
+        user = verify_email_code(email=email, code=code)
+        if user:
+            request.session.pop("pending_verify_email", None)
+            messages.success(request, "Your email has been verified! You can now sign in.")
+            return redirect("accounts:login")
+        messages.error(request, "Invalid or expired 6-digit code. Please check your code and try again.")
+        pending_email = email
+
+    return render(request, "authentication/verify_email.html", {"pending_email": pending_email})
 
 
 @require_POST
 def resend_verification_view(request):
-    from apps.notifications.services import notify_user
-    from django.urls import reverse
-    from .services import generate_verification_token
-
-    email = (request.POST.get("email") or "").strip().lower()
+    email = (request.POST.get("email") or request.session.get("pending_verify_email") or "").strip().lower()
     user = User.objects.filter(email=email, email_verified=False, is_active=True).first()
     if user:
-        token = generate_verification_token(user)
-        verify_path = f"{reverse('accounts:verify_email')}?token={token}"
-        notify_user(
-            recipient=user,
-            title="Verify your email address",
-            message=f"Please verify your email address using this link:\n{verify_path}\n\nThis link expires in 48 hours.",
-            event_type="account_verification_resend",
-            link_url=verify_path,
-        )
-    # Safe neutral response (never leaks account existence)
-    messages.success(request, "If an unverified account matches that email, a new verification link has been sent.")
+        issue_verification_code(user)
+        request.session["pending_verify_email"] = email
+    messages.success(request, "If an unverified account matches that email, a new 6-digit code has been sent.")
     return redirect("accounts:verify_email")

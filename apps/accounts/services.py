@@ -1,21 +1,82 @@
-"""Account registration, email verification, and login helper services."""
+"""Account registration, 6-digit email verification code, and login helper services."""
+import secrets
+from datetime import timedelta
+
 from django.core import signing
 from django.db import transaction
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.audit.services import log_audit_event
 from apps.clients.models import ClientProfile
 from apps.notifications.models import NotificationPreference
 from apps.notifications.services import notify_user
 
-from .models import User
+from .models import EmailVerificationCode, User
 
 _VERIFY_SALT = "lukexx-email-verify-v1"
-_VERIFY_MAX_AGE_SECONDS = 60 * 60 * 48  # 48 hours
+_VERIFY_MAX_AGE_SECONDS = 60 * 60 * 48  # 48 hours (legacy link helper)
+_CODE_EXPIRY_MINUTES = 15
 
 
 def generate_verification_token(user: User) -> str:
+    """Signed link token helper (kept for compatibility)."""
     return signing.dumps({"uid": str(user.id), "email": user.email}, salt=_VERIFY_SALT)
+
+
+def issue_verification_code(user: User) -> str:
+    """Create and email a fresh single-use 6-digit verification code (15 min expiry)."""
+    # Invalidate prior unused codes for this user
+    EmailVerificationCode.objects.filter(user=user, is_used=False).update(is_used=True)
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    EmailVerificationCode.objects.create(
+        user=user,
+        code=code,
+        expires_at=timezone.now() + timedelta(minutes=_CODE_EXPIRY_MINUTES),
+    )
+    notify_user(
+        recipient=user,
+        title="Your Lukexx verification code",
+        message=(
+            f"Hello {user.full_name},\n\n"
+            f"Your 6-digit email verification code is: {code}\n\n"
+            f"This code expires in {_CODE_EXPIRY_MINUTES} minutes. "
+            "If you did not create this account, please ignore this message."
+        ),
+        event_type="account_verification_code",
+        link_url=reverse("accounts:verify_email"),
+    )
+    return code
+
+
+def verify_email_code(*, email: str, code: str) -> User | None:
+    """Validate and consume a 6-digit verification code."""
+    clean_email = (email or "").strip().lower()
+    clean_code = (code or "").strip()
+    if not clean_email or len(clean_code) != 6 or not clean_code.isdigit():
+        return None
+
+    record = (
+        EmailVerificationCode.objects.select_related("user")
+        .filter(
+            user__email=clean_email,
+            code=clean_code,
+            is_used=False,
+            expires_at__gte=timezone.now(),
+        )
+        .first()
+    )
+    if not record:
+        return None
+
+    record.is_used = True
+    record.save(update_fields=["is_used"])
+    user = record.user
+    if not user.email_verified:
+        user.email_verified = True
+        user.save(update_fields=["email_verified", "updated_at"])
+        log_audit_event(action="account.email_verified", entity_type="User", entity_id=str(user.id), actor=user)
+    return user
 
 
 @transaction.atomic
@@ -31,20 +92,7 @@ def register_client_account(*, full_name: str, email: str, phone_number: str, pa
     ClientProfile.objects.create(user=user)
     NotificationPreference.objects.create(user=user)
 
-    token = generate_verification_token(user)
-    verify_path = f"{reverse('accounts:verify_email')}?token={token}"
-    notify_user(
-        recipient=user,
-        title="Verify your email address",
-        message=(
-            f"Welcome to Lukexx Technology, {user.full_name}.\n\n"
-            f"Please verify your email address using this link:\n{verify_path}\n\n"
-            "This link expires in 48 hours."
-        ),
-        event_type="account_verification",
-        link_url=verify_path,
-        event_key=f"verify:{user.id}",
-    )
+    issue_verification_code(user)
     log_audit_event(
         action="account.registered",
         entity_type="User",

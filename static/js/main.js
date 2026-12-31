@@ -36,9 +36,25 @@
     initIcons();
   }
 
+  // Auto-dismiss alerts after configured duration (default 5 seconds)
+  function initAlerts() {
+    document.querySelectorAll('[data-auto-dismiss]').forEach((el) => {
+      const delay = parseInt(el.getAttribute('data-auto-dismiss'), 10) || 5000;
+      setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 500);
+      }, delay);
+    });
+  }
+
   // Initialize from saved preference (default: light)
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAlerts);
+  } else {
+    initAlerts();
+  }
 
   document.addEventListener('click', function (e) {
     const themeBtn = e.target.closest('[data-theme-toggle]');
@@ -85,6 +101,14 @@
         const icon = accTrigger.querySelector('[data-accordion-icon]');
         if (icon) icon.classList.toggle('rotate-180', !expanded);
       }
+      return;
+    }
+
+    // ---- Dismiss alert manually ----
+    const closeAlertBtn = e.target.closest('[data-alert-close]');
+    if (closeAlertBtn) {
+      const alertBox = closeAlertBtn.closest('[data-auto-dismiss]');
+      if (alertBox) alertBox.remove();
       return;
     }
 
