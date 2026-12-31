@@ -4,17 +4,33 @@
 {% block admin_content %}
   <div class="card-surface divide-y divide-[#E8E8E8] dark:divide-[#232730]">
     {% for doc in documents %}
-      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-        <div>
-          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ doc.name }}</p>
-          <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ doc.app_ref }} · Uploaded {{ doc.uploaded }}</p>
+      <div class="py-4">
+        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ doc.name }}</p>
+            <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ doc.app_ref }} · Uploaded {{ doc.uploaded }}</p>
+            {% if doc.reason %}<p class="mt-1 text-xs text-[#B91C1C]">{{ doc.reason }}</p>{% endif %}
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            {% include "components/status_badge.html" with label=doc.status tone=doc.tone %}
+            <a href="{% url 'download_private_document' doc.id %}" class="btn-outline text-xs">Download</a>
+            <form method="post" action="{% url 'manage:document_review' doc.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="decision" value="approved">
+              <button type="submit" class="btn-charcoal text-xs">Approve</button>
+            </form>
+            <button type="button" data-toggle-panel="reject-doc-{{ doc.id }}" class="btn-ghost text-xs text-[#B91C1C]">Reject</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          {% include "components/status_badge.html" with label=doc.status tone=doc.tone %}
-          <button type="button" class="btn-outline text-xs">Approve</button>
-          <button type="button" class="btn-ghost text-xs text-[#B91C1C]">Reject</button>
-        </div>
+        <form id="reject-doc-{{ doc.id }}" method="post" action="{% url 'manage:document_review' doc.id %}" class="mt-3 hidden flex-col gap-2 rounded-lg bg-[#F7F7F8] p-3 sm:flex-row dark:bg-[#0B0D11]">
+          {% csrf_token %}
+          <input type="hidden" name="decision" value="rejected">
+          <input name="notes" type="text" required class="form-input flex-1 text-xs" placeholder="Enter clear rejection reason for the client...">
+          <button type="submit" class="btn-charcoal text-xs">Confirm Rejection</button>
+        </form>
       </div>
+    {% empty %}
+      <p class="py-10 text-center text-sm text-[#5B606B] dark:text-[#9CA0A8]">No documents awaiting review.</p>
     {% endfor %}
   </div>
 {% endblock %}

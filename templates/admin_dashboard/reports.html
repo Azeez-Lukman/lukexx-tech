@@ -3,10 +3,36 @@
 {% block page_heading %}Reports &amp; Exports{% endblock %}
 {% block admin_content %}
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="card-surface"><h2 class="font-heading text-sm font-semibold text-[#17191E] dark:text-white">Client Reports</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Registrations &amp; activity trends.</p></div>
-    <div class="card-surface"><h2 class="font-heading text-sm font-semibold text-[#17191E] dark:text-white">Service Reports</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Volumes, statuses &amp; turnaround.</p></div>
-    <div class="card-surface"><h2 class="font-heading text-sm font-semibold text-[#17191E] dark:text-white">Financial Reports</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Revenue, balances &amp; refunds.</p></div>
-    <div class="card-surface"><h2 class="font-heading text-sm font-semibold text-[#17191E] dark:text-white">Operational Reports</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Workload, tasks &amp; compliance due.</p></div>
+    <div class="card-surface">
+      <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Total Clients</p>
+      <p class="mt-2 font-heading text-3xl font-bold text-[#17191E] dark:text-white">{{ metrics.total_clients }}</p>
+    </div>
+    <div class="card-surface">
+      <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Active Applications</p>
+      <p class="mt-2 font-heading text-3xl font-bold text-[#17191E] dark:text-white">{{ metrics.active_applications }}</p>
+    </div>
+    <div class="card-surface">
+      <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Confirmed Revenue (NGN)</p>
+      <p class="mt-2 font-heading text-2xl font-bold text-[#15803D] dark:text-[#4ADE80]">{{ metrics.confirmed_revenue|floatformat:2 }}</p>
+    </div>
+    <div class="card-surface">
+      <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Outstanding Invoices</p>
+      <p class="mt-2 font-heading text-3xl font-bold text-[#B45309] dark:text-[#FBBF24]">{{ metrics.outstanding_invoices }}</p>
+    </div>
   </div>
-  <p class="mt-4 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Live filters and CSV/Excel exports connect to real PostgreSQL records in Phase 4.</p>
+
+  <div class="card-surface mt-6">
+    <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Export CSV Reports</h2>
+    <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Download live database records securely as CSV spreadsheets.</p>
+    <div class="mt-4 flex flex-wrap gap-3">
+      <a href="{% url 'manage:export_report' 'clients' %}" class="btn-primary text-xs">
+        <i data-lucide="download" class="h-4 w-4" aria-hidden="true"></i>
+        Export Clients CSV
+      </a>
+      <a href="{% url 'manage:export_report' 'applications' %}" class="btn-outline text-xs">
+        <i data-lucide="download" class="h-4 w-4" aria-hidden="true"></i>
+        Export Applications CSV
+      </a>
+    </div>
+  </div>
 {% endblock %}

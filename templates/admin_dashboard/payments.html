@@ -2,20 +2,55 @@
 {% block title %}Payments — Lukexx Admin{% endblock %}
 {% block page_heading %}Payments, Invoices &amp; Verification{% endblock %}
 {% block admin_content %}
-  <div class="card-surface divide-y divide-[#E8E8E8] dark:divide-[#232730]">
-    {% for inv in invoices %}
-      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-        <div>
-          <p class="font-mono text-xs font-semibold text-[#17191E] dark:text-white">{{ inv.number }}</p>
-          <p class="text-sm font-medium text-[#17191E] dark:text-white">{{ inv.service }}</p>
-          <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">Total: {{ inv.total }} · Balance: {{ inv.balance }}</p>
+  <!-- Pending Manual Bank Transfer Verification Queue -->
+  <section class="card-surface">
+    <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Manual Transfers Pending Verification</h2>
+    <div class="mt-4 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+      {% for p in pending_payments %}
+        <div class="py-4">
+          <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <p class="font-mono text-xs font-semibold text-[#17191E] dark:text-white">{{ p.transaction_reference }}</p>
+              <p class="text-sm font-medium text-[#17191E] dark:text-white">{{ p.currency }} {{ p.amount }} — {{ p.client.user.full_name }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <form method="post" action="{% url 'manage:payment_verify' p.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="decision" value="approve">
+                <button type="submit" class="btn-primary text-xs">Confirm Payment</button>
+              </form>
+              <button type="button" data-toggle-panel="reject-pay-{{ p.id }}" class="btn-ghost text-xs text-[#B91C1C]">Reject</button>
+            </div>
+          </div>
+          <form id="reject-pay-{{ p.id }}" method="post" action="{% url 'manage:payment_verify' p.id %}" class="mt-3 hidden flex-col gap-2 rounded-lg bg-[#F7F7F8] p-3 sm:flex-row dark:bg-[#0B0D11]">
+            {% csrf_token %}
+            <input type="hidden" name="decision" value="reject">
+            <input name="note" type="text" required class="form-input flex-1 text-xs" placeholder="Reason payment could not be verified...">
+            <button type="submit" class="btn-charcoal text-xs">Confirm Rejection</button>
+          </form>
         </div>
-        <div class="flex items-center gap-3">
+      {% empty %}
+        <p class="py-6 text-sm text-[#5B606B] dark:text-[#9CA0A8]">No manual bank transfers pending verification.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Invoices List -->
+  <section class="card-surface mt-6">
+    <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Invoices</h2>
+    <div class="mt-4 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+      {% for inv in invoices %}
+        <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+          <div>
+            <p class="font-mono text-xs font-semibold text-[#17191E] dark:text-white">{{ inv.number }}</p>
+            <p class="text-sm font-medium text-[#17191E] dark:text-white">{{ inv.service }}</p>
+            <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">Total: {{ inv.total }} · Balance: {{ inv.balance }}</p>
+          </div>
           {% include "components/status_badge.html" with label=inv.status tone=inv.tone %}
-          <button type="button" class="btn-outline text-xs">Review</button>
         </div>
-      </div>
-    {% endfor %}
-  </div>
-  <p class="mt-4 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Manual transfer confirmations require explicit <code>verify_payments</code> permission and create an immutable audit log in Phase 4.</p>
+      {% empty %}
+        <p class="py-6 text-sm text-[#5B606B] dark:text-[#9CA0A8]">No invoices created yet.</p>
+      {% endfor %}
+    </div>
+  </section>
 {% endblock %}

@@ -1,0 +1,109 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Process {{ app.reference_number }} — Lukexx Admin{% endblock %}
+{% block page_heading %}Process Application{% endblock %}
+{% block admin_content %}
+  <div class="mb-4">
+    <a href="{% url 'manage:applications' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5" aria-hidden="true"></i>
+      Back to Applications Queue
+    </a>
+  </div>
+
+  <div class="card-surface flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <p class="font-mono text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ app.reference_number }}</p>
+      <h1 class="mt-1 font-heading text-2xl font-bold text-[#17191E] dark:text-white">{{ app.service.name }}</h1>
+      <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">
+        Client: {{ app.client.user.full_name }} ({{ app.client.user.email }}) · Business: {{ app.business.business_name|default:"Personal" }}
+      </p>
+    </div>
+    {% include "components/status_badge.html" with label=app.get_status_display tone=tone %}
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-12">
+    <!-- Left: Update Status + Comments -->
+    <div class="space-y-6 lg:col-span-7">
+      <form method="post" class="card-surface space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_status">
+        <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Update Status &amp; Assignment</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="id_status" class="form-label">New Status</label>
+            <select id="id_status" name="status" class="form-input">
+              {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if app.status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="id_staff" class="form-label">Assigned Staff</label>
+            <select id="id_staff" name="assigned_staff" class="form-input">
+              <option value="">Unassigned</option>
+              {% for s in staff_list %}
+                <option value="{{ s.id }}" {% if app.assigned_staff_id == s.id %}selected{% endif %}>{{ s.user.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="id_reason" class="form-label">Client-visible explanation (required for Awaiting Info / Rejected)</label>
+          <textarea id="id_reason" name="reason" rows="2" class="form-input" placeholder="Share clear next steps for the client..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary" data-loading-text="Updating...">Save Status Update</button>
+      </form>
+
+      <!-- Notes & Comments (internal strictly separated) -->
+      <section class="card-surface space-y-4">
+        <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Updates &amp; Internal Notes</h2>
+        <div class="space-y-3">
+          {% for c in comments %}
+            <div class="rounded-xl border p-3.5 text-sm {% if c.is_internal %}border-amber-200 bg-amber-50/70 dark:border-amber-900/50 dark:bg-amber-950/25{% else %}border-[#E8E8E8] bg-[#F7F7F8] dark:border-[#232730] dark:bg-[#0B0D11]{% endif %}">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#17191E] dark:text-white">{{ c.author.full_name }}</span>
+                <span class="font-semibold {% if c.is_internal %}text-amber-800 dark:text-amber-300{% else %}text-[#8A6A28] dark:text-[#D1AE6B]{% endif %}">
+                  {% if c.is_internal %}INTERNAL ONLY (Hidden from client){% else %}Client Visible{% endif %}
+                </span>
+              </div>
+              <p class="mt-1.5 text-[#4B505A] dark:text-[#C4C6CB]">{{ c.body }}</p>
+            </div>
+          {% empty %}
+            <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">No comments recorded yet.</p>
+          {% endfor %}
+        </div>
+
+        <form method="post" class="space-y-3 border-t border-[#E8E8E8] pt-4 dark:border-[#232730]">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_comment">
+          <div>
+            <label for="id_vis" class="form-label text-xs">Visibility</label>
+            <select id="id_vis" name="visibility" class="form-input">
+              <option value="internal">Internal Staff Note (never shown to client)</option>
+              <option value="client">Client-Visible Update</option>
+            </select>
+          </div>
+          <textarea name="body" rows="3" required class="form-input" placeholder="Write a note or client update..."></textarea>
+          <button type="submit" class="btn-charcoal text-xs">Post Entry</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Right: Status History -->
+    <aside class="lg:col-span-5">
+      <section class="card-surface">
+        <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Status History</h2>
+        <ol class="mt-4 space-y-3 text-sm">
+          {% for h in history %}
+            <li class="border-l-2 border-[#C6A15B] pl-3">
+              <p class="font-semibold text-[#17191E] dark:text-white">{{ h.to_status|title }}</p>
+              {% if h.reason %}<p class="text-xs text-[#4B505A] dark:text-[#C4C6CB]">{{ h.reason }}</p>{% endif %}
+              <p class="mt-0.5 text-[11px] text-[#7C828D]">{{ h.created_at|date:"d M Y, H:i" }}</p>
+            </li>
+          {% empty %}
+            <p class="text-xs text-[#5B606B]">No status changes recorded yet.</p>
+          {% endfor %}
+        </ol>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

@@ -1,17 +1,23 @@
 """Live database-backed Admin Dashboard views (strictly protected by @staff_required)."""
-from django.shortcuts import render
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import staff_required
-from apps.applications.models import ServiceApplication
+from apps.applications.models import ApplicationComment, ServiceApplication
+from apps.applications.services import transition_application_status
 from apps.appointments.models import Appointment
 from apps.businesses.models import BusinessProfile
-from apps.clients.models import ClientProfile
+from apps.clients.models import ClientProfile, StaffProfile
 from apps.documents.models import Document
-from apps.payments.models import Invoice
+from apps.documents.services import review_document
+from apps.payments.models import Invoice, Payment
+from apps.payments.services import verify_manual_payment
 from apps.services.models import ServiceCategory
 from apps.support.models import SupportTicket
 
-from .services import get_admin_summary_metrics
+from .services import export_rows_to_csv, get_admin_summary_metrics
 
 
 def _tone(status: str) -> str:
@@ -29,11 +35,15 @@ def _tone(status: str) -> str:
 @staff_required()
 def overview_view(request):
     metrics = get_admin_summary_metrics()
+    pending_docs = Document.objects.filter(review_status=Document.ReviewStatus.UPLOADED).count()
+    pending_payments = Payment.objects.filter(status=Payment.Status.PENDING_VERIFICATION).count()
+    open_tickets = SupportTicket.objects.filter(status__in=["open", "in_progress"]).count()
+
     kpis = [
-        {"label": "Registered Clients", "value": metrics["total_clients"], "hint": "Live database count"},
-        {"label": "Active Applications", "value": metrics["active_applications"], "hint": "Excluding closed/completed"},
-        {"label": "Pending Doc Reviews", "value": Document.objects.filter(review_status=Document.ReviewStatus.UPLOADED).count(), "hint": "Awaiting staff review"},
-        {"label": "Open Support Tickets", "value": SupportTicket.objects.filter(status__in=["open", "in_progress"]).count(), "hint": "Requiring attention"},
+        {"label": "Registered Clients", "value": metrics["total_clients"], "icon": "users", "url": "manage:clients", "tone": "blue"},
+        {"label": "Active Applications", "value": metrics["active_applications"], "icon": "clipboard-list", "url": "manage:applications", "tone": "gold"},
+        {"label": "Pending Doc Reviews", "value": pending_docs, "icon": "file-check-2", "url": "manage:documents", "tone": "amber"},
+        {"label": "Open Support Tickets", "value": open_tickets, "icon": "message-square-text", "url": "manage:support", "tone": "green"},
     ]
     apps = [
         {
@@ -44,9 +54,19 @@ def overview_view(request):
             "status": a.get_status_display(),
             "tone": _tone(a.status),
         }
-        for a in ServiceApplication.objects.select_related("service", "business", "assigned_staff__user")[:10]
+        for a in ServiceApplication.objects.select_related("service", "business", "assigned_staff__user")[:8]
     ]
-    return render(request, "admin_dashboard/overview.html", {"kpis": kpis, "applications": apps})
+    return render(
+        request,
+        "admin_dashboard/overview.html",
+        {
+            "kpis": kpis,
+            "applications": apps,
+            "pending_docs": pending_docs,
+            "pending_payments": pending_payments,
+            "open_tickets": open_tickets,
+        },
+    )
 
 
 @staff_required()
@@ -61,7 +81,7 @@ def clients_view(request):
 @staff_required()
 def services_view(request):
     categories = [
-        {"title": c.name, "count": c.services.count()}
+        {"title": c.name, "slug": c.slug, "count": c.services.count()}
         for c in ServiceCategory.objects.prefetch_related("services")
     ]
     return render(request, "admin_dashboard/services.html", {"categories": categories})
@@ -84,6 +104,63 @@ def applications_view(request):
 
 
 @staff_required()
+def application_process_view(request, ref: str):
+    app_obj = get_object_or_404(
+        ServiceApplication.objects.select_related("client__user", "service", "business", "assigned_staff__user"),
+        reference_number=ref,
+    )
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "update_status":
+            new_status = request.POST.get("status", "")
+            reason = (request.POST.get("reason") or "").strip()
+            staff_id = request.POST.get("assigned_staff") or None
+            if staff_id:
+                app_obj.assigned_staff = StaffProfile.objects.filter(id=staff_id).first()
+                app_obj.save(update_fields=["assigned_staff", "updated_at"])
+            try:
+                transition_application_status(
+                    application=app_obj,
+                    new_status=new_status,
+                    actor=request.user,
+                    reason=reason,
+                    client_visible=True,
+                    request=request,
+                )
+                messages.success(request, f"Application {app_obj.reference_number} updated.")
+            except ValidationError as exc:
+                messages.error(request, " ".join(exc.messages))
+            return redirect("manage:application_process", ref=app_obj.reference_number)
+
+        if action == "add_comment":
+            body = (request.POST.get("body") or "").strip()
+            is_internal = request.POST.get("visibility") == "internal"
+            if body:
+                ApplicationComment.objects.create(
+                    application=app_obj,
+                    author=request.user,
+                    body=body,
+                    is_internal=is_internal,
+                )
+                messages.success(request, "Note added." if is_internal else "Client-visible update posted.")
+            return redirect("manage:application_process", ref=app_obj.reference_number)
+
+    return render(
+        request,
+        "admin_dashboard/application_process.html",
+        {
+            "app": app_obj,
+            "tone": _tone(app_obj.status),
+            "status_choices": ServiceApplication.Status.choices,
+            "staff_list": StaffProfile.objects.select_related("user"),
+            "history": app_obj.status_history.select_related("changed_by"),
+            "comments": app_obj.comments.select_related("author"),
+        },
+    )
+
+
+@staff_required()
 def businesses_view(request):
     businesses = [
         {
@@ -100,6 +177,9 @@ def businesses_view(request):
 
 @staff_required()
 def payments_view(request):
+    pending_payments = Payment.objects.filter(
+        status=Payment.Status.PENDING_VERIFICATION
+    ).select_related("client__user")
     invoices = [
         {
             "number": inv.invoice_number,
@@ -111,7 +191,32 @@ def payments_view(request):
         }
         for inv in Invoice.objects.select_related("application__service")[:50]
     ]
-    return render(request, "admin_dashboard/payments.html", {"invoices": invoices})
+    return render(
+        request,
+        "admin_dashboard/payments.html",
+        {"pending_payments": pending_payments, "invoices": invoices},
+    )
+
+
+@require_POST
+@staff_required("payments.verify_payments")
+def payment_verify_view(request, payment_id):
+    payment = get_object_or_404(Payment.objects.select_related("client__user"), id=payment_id)
+    approve = request.POST.get("decision") == "approve"
+    note = (request.POST.get("note") or "").strip()
+    try:
+        verify_manual_payment(
+            payment=payment,
+            invoice=None,
+            staff_user=request.user,
+            approve=approve,
+            note=note,
+            request=request,
+        )
+        messages.success(request, f"Payment {payment.transaction_reference} {'confirmed' if approve else 'rejected'}.")
+    except (ValidationError, PermissionDenied) as exc:
+        messages.error(request, str(exc))
+    return redirect("manage:payments")
 
 
 @staff_required()
@@ -123,11 +228,27 @@ def documents_view(request):
             "app_ref": d.application.reference_number if d.application else "General",
             "uploaded": d.created_at.strftime("%d %b %Y"),
             "status": d.get_review_status_display(),
+            "raw_status": d.review_status,
             "tone": _tone(d.review_status),
+            "reason": d.rejection_reason,
         }
         for d in Document.objects.select_related("application")[:50]
     ]
     return render(request, "admin_dashboard/documents.html", {"documents": docs})
+
+
+@require_POST
+@staff_required()
+def document_review_view(request, document_id):
+    doc = get_object_or_404(Document.objects.select_related("client__user"), id=document_id)
+    decision = request.POST.get("decision", "")
+    notes = (request.POST.get("notes") or "").strip()
+    try:
+        review_document(document=doc, reviewer=request.user, decision=decision, notes=notes, request=request)
+        messages.success(request, f"Document '{doc.title}' marked {doc.get_review_status_display()}.")
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    return redirect("manage:documents")
 
 
 @staff_required()
@@ -167,6 +288,29 @@ def content_view(request):
 @staff_required()
 def reports_view(request):
     return render(request, "admin_dashboard/reports.html", {"metrics": get_admin_summary_metrics()})
+
+
+@staff_required()
+def export_report_csv(request, report_kind: str):
+    if report_kind == "clients":
+        rows = [
+            [c.user.full_name, c.user.email, c.user.phone_number, c.created_at.strftime("%Y-%m-%d")]
+            for c in ClientProfile.objects.select_related("user")
+        ]
+        return export_rows_to_csv(
+            filename="lukexx-clients.csv",
+            headers=["Full Name", "Email", "Phone", "Joined"],
+            rows=rows,
+        )
+    rows = [
+        [a.reference_number, a.service.name, a.client.user.email, a.get_status_display(), a.created_at.strftime("%Y-%m-%d")]
+        for a in ServiceApplication.objects.select_related("service", "client__user")
+    ]
+    return export_rows_to_csv(
+        filename="lukexx-applications.csv",
+        headers=["Reference", "Service", "Client Email", "Status", "Submitted"],
+        rows=rows,
+    )
 
 
 @staff_required()
