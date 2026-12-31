@@ -1,83 +1,424 @@
-"""Phase 2 Client Portal preview views (mock data only; wired to DB/auth in Phase 4)."""
+"""Live database-backed Client Portal views (strictly protected by @client_required)."""
+import uuid
+from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
-from apps.content.catalog_data import SERVICE_CATEGORIES
+from apps.accounts.permissions import client_required
+from apps.applications.models import ServiceApplication
+from apps.applications.services import submit_application
+from apps.appointments.models import Appointment, AppointmentType
+from apps.businesses.models import BusinessProfile
+from apps.documents.models import Document
+from apps.documents.services import validate_uploaded_file
+from apps.notifications.models import Notification
+from apps.payments.models import Invoice, Payment
+from apps.services.models import Service, ServiceCategory
+from apps.support.models import SupportTicket
 
-from .mock_data import (
-    MOCK_APPOINTMENTS,
-    MOCK_APPLICATIONS,
-    MOCK_BUSINESSES,
-    MOCK_CLIENT,
-    MOCK_DOCUMENTS,
-    MOCK_INVOICES,
-    MOCK_NOTIFICATIONS,
-    MOCK_TICKETS,
-)
+from .models import ClientProfile
 
 
+def _get_client_profile(user) -> ClientProfile:
+    profile, _ = ClientProfile.objects.get_or_create(user=user)
+    return profile
+
+
+def _status_tone(status: str) -> str:
+    if status in {"completed", "paid", "confirmed", "approved", "registered", "resolved", "closed"}:
+        return "success"
+    if status in {"awaiting_client_info", "payment_pending", "pending_verification", "partially_paid", "proposed", "requested", "on_hold"}:
+        return "warning"
+    if status in {"rejected", "failed", "cancelled", "overdue"}:
+        return "danger"
+    if status in {"in_progress", "under_review", "open", "issued"}:
+        return "info"
+    return "neutral"
+
+
+@client_required
 def overview_view(request):
+    client = _get_client_profile(request.user)
+    apps_qs = ServiceApplication.objects.filter(client=client).select_related("service", "business")
+    businesses = BusinessProfile.objects.filter(client=client)[:4]
+    notifications = Notification.objects.filter(recipient=request.user)[:5]
+    rejected_docs = Document.objects.filter(client=client, review_status=Document.ReviewStatus.REJECTED)
+
+    active_count = apps_qs.exclude(
+        status__in=[
+            ServiceApplication.Status.COMPLETED,
+            ServiceApplication.Status.CANCELLED,
+            ServiceApplication.Status.REJECTED,
+            ServiceApplication.Status.CLOSED,
+        ]
+    ).count()
+    pending_actions_count = apps_qs.filter(
+        status__in=[ServiceApplication.Status.AWAITING_CLIENT_INFO, ServiceApplication.Status.PAYMENT_PENDING]
+    ).count() + rejected_docs.count()
+    outstanding_invoices = Invoice.objects.filter(
+        client=client, status__in=[Invoice.Status.ISSUED, Invoice.Status.PARTIALLY_PAID]
+    ).count()
+    completed_count = apps_qs.filter(status=ServiceApplication.Status.COMPLETED).count()
+
+    recent_apps = [
+        {
+            "ref": a.reference_number,
+            "service": a.service.name,
+            "business": a.business.business_name if a.business else "Personal",
+            "status": a.get_status_display(),
+            "tone": _status_tone(a.status),
+            "updated": a.updated_at.strftime("%d %b %Y"),
+        }
+        for a in apps_qs[:5]
+    ]
+    biz_cards = [
+        {
+            "id": str(b.id),
+            "name": b.business_name,
+            "status": b.get_registration_status_display(),
+            "status_tone": _status_tone(b.registration_status),
+            "stage": b.get_journey_stage_display(),
+            "compliance_due": b.compliance_records.order_by("due_date").first(),
+        }
+        for b in businesses
+    ]
+    notif_items = [
+        {
+            "title": n.title,
+            "detail": n.message,
+            "time": n.created_at.strftime("%d %b %Y"),
+            "unread": not n.is_read,
+        }
+        for n in notifications
+    ]
+
     return render(
         request,
         "client/overview.html",
         {
-            "client": MOCK_CLIENT,
-            "applications": MOCK_APPLICATIONS,
-            "businesses": MOCK_BUSINESSES,
-            "notifications": MOCK_NOTIFICATIONS,
+            "client": request.user,
+            "first_name": (request.user.full_name or request.user.email).split()[0],
+            "active_count": active_count,
+            "pending_actions_count": pending_actions_count,
+            "outstanding_invoices": outstanding_invoices,
+            "completed_count": completed_count,
+            "action_doc": rejected_docs.first(),
+            "applications": recent_apps,
+            "businesses": biz_cards,
+            "notifications": notif_items,
         },
     )
 
 
+@client_required
 def applications_view(request):
-    return render(request, "client/applications.html", {"applications": MOCK_APPLICATIONS})
+    client = _get_client_profile(request.user)
+    apps = [
+        {
+            "ref": a.reference_number,
+            "service": a.service.name,
+            "business": a.business.business_name if a.business else "Personal",
+            "status": a.get_status_display(),
+            "tone": _status_tone(a.status),
+            "updated": a.updated_at.strftime("%d %b %Y"),
+        }
+        for a in ServiceApplication.objects.filter(client=client).select_related("service", "business")
+    ]
+    return render(request, "client/applications.html", {"applications": apps})
 
 
+@client_required
 def application_detail_view(request, ref: str):
-    app = next((a for a in MOCK_APPLICATIONS if a["ref"] == ref), None)
-    if not app:
-        raise Http404("Application not found.")
-    return render(request, "client/application_detail.html", {"app": app})
-
-
-def new_application_view(request):
+    client = _get_client_profile(request.user)
+    app_obj = get_object_or_404(
+        ServiceApplication.objects.select_related("service", "business", "assigned_staff__user"),
+        client=client,
+        reference_number=ref,
+    )
+    history = app_obj.status_history.filter(client_visible=True)
+    # CRITICAL: Never expose internal staff comments to clients
+    client_comments = app_obj.comments.filter(is_internal=False).select_related("author")
     return render(
         request,
-        "client/new_application.html",
-        {"categories": SERVICE_CATEGORIES, "businesses": MOCK_BUSINESSES},
+        "client/application_detail.html",
+        {
+            "app": {
+                "ref": app_obj.reference_number,
+                "service": app_obj.service.name,
+                "business": app_obj.business.business_name if app_obj.business else "Personal",
+                "status": app_obj.get_status_display(),
+                "tone": _status_tone(app_obj.status),
+                "updated": app_obj.updated_at.strftime("%d %b %Y"),
+                "assigned_staff": app_obj.assigned_staff.user.full_name if app_obj.assigned_staff else "Unassigned",
+                "summary": app_obj.request_summary,
+            },
+            "history": history,
+            "client_comments": client_comments,
+        },
     )
 
 
+@client_required
+def new_application_view(request):
+    client = _get_client_profile(request.user)
+    categories = ServiceCategory.objects.filter(is_active=True).prefetch_related("services")
+    businesses = BusinessProfile.objects.filter(client=client)
+
+    if request.method == "POST":
+        service_slug = request.POST.get("service", "")
+        business_id = request.POST.get("business") or None
+        details = (request.POST.get("details") or "").strip()
+        service = Service.objects.filter(slug=service_slug, is_active=True).first()
+        business = BusinessProfile.objects.filter(id=business_id, client=client).first() if business_id else None
+
+        if not service:
+            messages.error(request, "Please select a valid service.")
+        else:
+            try:
+                app_obj = submit_application(
+                    client=client,
+                    service=service,
+                    business=business,
+                    request_summary=details,
+                    actor=request.user,
+                    request=request,
+                )
+                messages.success(request, f"Application submitted successfully ({app_obj.reference_number}).")
+                return redirect("portal:application_detail", ref=app_obj.reference_number)
+            except ValidationError as exc:
+                messages.error(request, " ".join(exc.messages))
+
+    return render(
+        request,
+        "client/new_application.html",
+        {
+            "categories": [
+                {"title": c.name, "services": [{"slug": s.slug, "title": s.name} for s in c.services.filter(is_active=True)]}
+                for c in categories
+            ],
+            "businesses": [{"id": str(b.id), "name": b.business_name, "status": b.get_registration_status_display()} for b in businesses],
+        },
+    )
+
+
+@client_required
 def businesses_view(request):
-    return render(request, "client/businesses.html", {"businesses": MOCK_BUSINESSES})
+    client = _get_client_profile(request.user)
+    if request.method == "POST":
+        name = (request.POST.get("business_name") or "").strip()
+        reg_status = request.POST.get("registration_status") or BusinessProfile.RegistrationStatus.PROPOSED
+        cac_number = (request.POST.get("cac_number") or "").strip() or None
+        category = (request.POST.get("category") or "").strip()
+        stage = request.POST.get("journey_stage") or BusinessProfile.JourneyStage.IDEA
+
+        if not name:
+            messages.error(request, "Business name is required.")
+        else:
+            BusinessProfile.objects.create(
+                client=client,
+                business_name=name,
+                registration_status=reg_status,
+                cac_number=cac_number,
+                category=category,
+                journey_stage=stage,
+            )
+            messages.success(request, f"Business profile '{name}' added.")
+            return redirect("portal:businesses")
+
+    businesses = [
+        {
+            "id": str(b.id),
+            "name": b.business_name,
+            "status": b.get_registration_status_display(),
+            "status_tone": _status_tone(b.registration_status),
+            "cac_number": b.cac_number or "Not yet registered",
+            "category": b.category or "General",
+            "stage": b.get_journey_stage_display(),
+            "compliance_due": b.compliance_records.order_by("due_date").first(),
+        }
+        for b in BusinessProfile.objects.filter(client=client)
+    ]
+    return render(request, "client/businesses.html", {"businesses": businesses})
 
 
+@client_required
 def business_detail_view(request, biz_id: str):
-    business = next((b for b in MOCK_BUSINESSES if b["id"] == biz_id), None)
-    if not business:
+    client = _get_client_profile(request.user)
+    try:
+        parsed_id = uuid.UUID(biz_id)
+    except ValueError:
         raise Http404("Business not found.")
-    return render(request, "client/business_detail.html", {"business": business})
+    biz = get_object_or_404(BusinessProfile, client=client, id=parsed_id)
+    compliance_records = biz.compliance_records.order_by("due_date")
+    goals = biz.goals.all()
+    return render(
+        request,
+        "client/business_detail.html",
+        {
+            "business": {
+                "id": str(biz.id),
+                "name": biz.business_name,
+                "status": biz.get_registration_status_display(),
+                "status_tone": _status_tone(biz.registration_status),
+                "cac_number": biz.cac_number or "Not yet registered",
+                "category": biz.category or "General",
+                "stage": biz.get_journey_stage_display(),
+            },
+            "compliance_records": compliance_records,
+            "goals": goals,
+        },
+    )
 
 
+@client_required
 def payments_view(request):
-    return render(request, "client/payments.html", {"invoices": MOCK_INVOICES})
+    client = _get_client_profile(request.user)
+    invoices_qs = Invoice.objects.filter(client=client).select_related("application__service")
+    payments_qs = Payment.objects.filter(client=client)
+    invoices = [
+        {
+            "number": inv.invoice_number,
+            "service": inv.application.service.name if inv.application else "General Invoice",
+            "total": f"{inv.currency} {inv.total_amount:,.2f}",
+            "balance": f"{inv.currency} {inv.balance_due:,.2f}",
+            "status": inv.get_status_display(),
+            "tone": _status_tone(inv.status),
+        }
+        for inv in invoices_qs
+    ]
+    return render(
+        request,
+        "client/payments.html",
+        {
+            "invoices": invoices,
+            "outstanding_count": invoices_qs.filter(status__in=[Invoice.Status.ISSUED, Invoice.Status.PARTIALLY_PAID]).count(),
+            "pending_verify_count": payments_qs.filter(status=Payment.Status.PENDING_VERIFICATION).count(),
+            "confirmed_count": payments_qs.filter(status=Payment.Status.CONFIRMED).count(),
+        },
+    )
 
 
+@client_required
 def documents_view(request):
-    return render(request, "client/documents.html", {"documents": MOCK_DOCUMENTS})
+    client = _get_client_profile(request.user)
+    if request.method == "POST" and request.FILES.get("file"):
+        uploaded = request.FILES["file"]
+        title = (request.POST.get("title") or uploaded.name).strip()
+        try:
+            validate_uploaded_file(uploaded)
+            Document.objects.create(
+                client=client,
+                title=title,
+                file=uploaded,
+                original_filename=uploaded.name,
+                file_size=uploaded.size,
+                content_type=getattr(uploaded, "content_type", ""),
+                uploaded_by=request.user,
+            )
+            messages.success(request, "Document uploaded securely.")
+            return redirect("portal:documents")
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+
+    docs = [
+        {
+            "id": str(d.id),
+            "name": d.title,
+            "app_ref": d.application.reference_number if d.application else "General",
+            "uploaded": d.created_at.strftime("%d %b %Y"),
+            "status": d.get_review_status_display(),
+            "tone": _status_tone(d.review_status),
+            "reason": d.rejection_reason,
+        }
+        for d in Document.objects.filter(client=client).select_related("application")
+    ]
+    return render(request, "client/documents.html", {"documents": docs})
 
 
+@client_required
 def appointments_view(request):
-    return render(request, "client/appointments.html", {"appointments": MOCK_APPOINTMENTS})
+    client = _get_client_profile(request.user)
+    appts = [
+        {
+            "type": a.appointment_type.name,
+            "date": a.start_datetime.strftime("%d %b %Y"),
+            "time": a.start_datetime.strftime("%H:%M"),
+            "staff": a.staff.user.full_name if a.staff else "To be assigned",
+            "status": a.get_status_display(),
+            "tone": _status_tone(a.status),
+        }
+        for a in Appointment.objects.filter(client=client).select_related("appointment_type", "staff__user")
+    ]
+    return render(
+        request,
+        "client/appointments.html",
+        {"appointments": appts, "appointment_types": AppointmentType.objects.filter(is_active=True)},
+    )
 
 
+@client_required
 def support_view(request):
-    return render(request, "client/support.html", {"tickets": MOCK_TICKETS})
+    client = _get_client_profile(request.user)
+    if request.method == "POST":
+        subject = (request.POST.get("subject") or "").strip()
+        if subject:
+            ref = f"TKT-{timezone.now().year}-{uuid.uuid4().hex[:6].upper()}"
+            SupportTicket.objects.create(reference_number=ref, client=client, subject=subject)
+            messages.success(request, f"Support request created ({ref}).")
+            return redirect("portal:support")
+
+    tickets = [
+        {
+            "ref": t.reference_number,
+            "subject": t.subject,
+            "status": t.get_status_display(),
+            "tone": _status_tone(t.status),
+            "updated": t.updated_at.strftime("%d %b %Y"),
+        }
+        for t in SupportTicket.objects.filter(client=client)
+    ]
+    return render(request, "client/support.html", {"tickets": tickets})
 
 
+@client_required
 def notifications_view(request):
-    return render(request, "client/notifications.html", {"notifications": MOCK_NOTIFICATIONS})
+    if request.method == "POST":
+        Notification.objects.filter(recipient=request.user, is_read=False).update(
+            is_read=True, read_at=timezone.now()
+        )
+        messages.success(request, "All notifications marked as read.")
+        return redirect("portal:notifications")
+
+    notifs = [
+        {
+            "title": n.title,
+            "detail": n.message,
+            "time": n.created_at.strftime("%d %b %Y, %H:%M"),
+            "unread": not n.is_read,
+        }
+        for n in Notification.objects.filter(recipient=request.user)
+    ]
+    return render(request, "client/notifications.html", {"notifications": notifs})
 
 
+@client_required
 def profile_view(request):
-    return render(request, "client/profile.html", {"client": MOCK_CLIENT})
+    client = _get_client_profile(request.user)
+    if request.method == "POST":
+        full_name = (request.POST.get("full_name") or "").strip()
+        phone = (request.POST.get("phone_number") or "").strip()
+        address = (request.POST.get("address") or "").strip()
+        state = (request.POST.get("state") or "").strip()
+        if full_name:
+            request.user.full_name = full_name
+            request.user.phone_number = phone
+            request.user.save(update_fields=["full_name", "phone_number", "updated_at"])
+            client.address = address
+            client.state = state
+            client.save(update_fields=["address", "state", "updated_at"])
+            messages.success(request, "Your profile has been updated.")
+            return redirect("portal:profile")
+    return render(request, "client/profile.html", {"client": request.user, "profile": client})

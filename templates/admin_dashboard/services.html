@@ -10,7 +10,7 @@
     {% for cat in categories %}
       <div class="card-surface">
         <p class="font-heading text-base font-semibold text-[#17191E] dark:text-white">{{ cat.title }}</p>
-        <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ cat.services|length }} configured services</p>
+        <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ cat.count }} configured services</p>
         <button type="button" class="btn-outline mt-4 text-xs">Manage Category</button>
       </div>
     {% endfor %}

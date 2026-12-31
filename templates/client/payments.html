@@ -7,15 +7,15 @@
   <div class="grid gap-4 sm:grid-cols-3">
     <div class="card-surface">
       <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Outstanding Invoices</p>
-      <p class="mt-2 font-heading text-2xl font-bold text-[#17191E] dark:text-white">1</p>
+      <p class="mt-2 font-heading text-2xl font-bold text-[#17191E] dark:text-white">{{ outstanding_count }}</p>
     </div>
     <div class="card-surface">
       <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Pending Verification</p>
-      <p class="mt-2 font-heading text-2xl font-bold text-[#B45309] dark:text-[#FBBF24]">0</p>
+      <p class="mt-2 font-heading text-2xl font-bold text-[#B45309] dark:text-[#FBBF24]">{{ pending_verify_count }}</p>
     </div>
     <div class="card-surface">
       <p class="text-xs font-medium text-[#5B606B] dark:text-[#9CA0A8]">Confirmed Receipts</p>
-      <p class="mt-2 font-heading text-2xl font-bold text-[#15803D] dark:text-[#4ADE80]">1</p>
+      <p class="mt-2 font-heading text-2xl font-bold text-[#15803D] dark:text-[#4ADE80]">{{ confirmed_count }}</p>
     </div>
   </div>
 

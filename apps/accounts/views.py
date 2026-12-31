@@ -22,6 +22,11 @@ def login_view(request):
         user = authenticate(request, username=email, password=password)
         if user is not None and user.is_active:
             login(request, user)
+            # Honour "Keep me signed in" checkbox
+            if request.POST.get("remember"):
+                request.session.set_expiry(60 * 60 * 24 * 14)  # 14 days
+            else:
+                request.session.set_expiry(0)  # browser session only
             log_audit_event(action="account.login_success", entity_type="User", entity_id=str(user.id), actor=user, request=request)
             return redirect(get_post_login_redirect(user))
         messages.error(request, "Invalid email address or password.")

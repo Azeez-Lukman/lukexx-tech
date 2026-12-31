@@ -2,17 +2,21 @@
 {% block title %}Clients — Lukexx Admin{% endblock %}
 {% block page_heading %}Clients{% endblock %}
 {% block admin_content %}
-  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-    <p class="text-sm text-[#4B505A] dark:text-[#C4C6CB]">Search and manage registered client accounts (preview).</p>
-    <input type="search" placeholder="Search clients..." class="form-input max-w-xs">
-  </div>
-  <div class="card-surface mt-6">
-    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-      <div>
-        <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ client.full_name }} (Sample)</p>
-        <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ client.email }} · 2 Businesses · 3 Applications</p>
+  <form method="get" class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <p class="text-sm text-[#4B505A] dark:text-[#C4C6CB]">Registered client accounts in the database.</p>
+    <input name="q" value="{{ query }}" type="search" placeholder="Search name or email..." class="form-input max-w-xs">
+  </form>
+  <div class="card-surface mt-6 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+    {% for c in clients %}
+      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+        <div>
+          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ c.user.full_name }}</p>
+          <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ c.user.email }} · Joined {{ c.created_at|date:"d M Y" }}</p>
+        </div>
+        {% include "components/status_badge.html" with label="Active" tone="success" %}
       </div>
-      {% include "components/status_badge.html" with label="Active" tone="success" %}
-    </div>
+    {% empty %}
+      <p class="py-6 text-center text-sm text-[#5B606B] dark:text-[#9CA0A8]">No registered clients match your search yet.</p>
+    {% endfor %}
   </div>
 {% endblock %}

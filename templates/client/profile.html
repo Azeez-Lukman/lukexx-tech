@@ -5,23 +5,35 @@
 
 {% block portal_content %}
   <div class="max-w-2xl space-y-6">
-    <form class="card-surface space-y-4">
+    <form method="post" class="card-surface space-y-4">
+      {% csrf_token %}
       <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Personal Profile</h2>
       <div>
         <label for="id_full_name" class="form-label">Full name</label>
-        <input id="id_full_name" type="text" value="{{ client.full_name }}" class="form-input">
+        <input id="id_full_name" name="full_name" type="text" required value="{{ client.full_name }}" class="form-input">
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
           <label for="id_email" class="form-label">Email address</label>
-          <input id="id_email" type="email" value="{{ client.email }}" class="form-input">
+          <input id="id_email" type="email" value="{{ client.email }}" disabled class="form-input opacity-70">
+          <p class="form-hint">{% if client.email_verified %}Verified{% else %}Pending verification{% endif %}</p>
         </div>
         <div>
           <label for="id_phone" class="form-label">Phone number</label>
-          <input id="id_phone" type="tel" value="{{ client.phone }}" class="form-input">
+          <input id="id_phone" name="phone_number" type="tel" value="{{ client.phone_number }}" class="form-input">
         </div>
       </div>
-      <button type="button" class="btn-primary">Save Changes</button>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="id_state" class="form-label">State</label>
+          <input id="id_state" name="state" type="text" value="{{ profile.state }}" class="form-input" placeholder="e.g. Lagos">
+        </div>
+        <div>
+          <label for="id_address" class="form-label">Address</label>
+          <input id="id_address" name="address" type="text" value="{{ profile.address }}" class="form-input" placeholder="Optional address">
+        </div>
+      </div>
+      <button type="submit" class="btn-primary" data-loading-text="Saving...">Save Changes</button>
     </form>
   </div>
 {% endblock %}

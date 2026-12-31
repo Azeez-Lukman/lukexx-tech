@@ -19,11 +19,18 @@
         {% include "components/admin_nav_links.html" %}
       </nav>
 
-      <div class="border-t border-[#262A34] p-3">
+      <div class="space-y-1 border-t border-[#262A34] p-3">
         <a href="{% url 'public:home' %}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#A8ABB3] hover:bg-[#232730] hover:text-white">
           <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
           View Public Site
         </a>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-950/30">
+            <i data-lucide="log-out" class="h-4 w-4" aria-hidden="true"></i>
+            Sign Out
+          </button>
+        </form>
       </div>
     </aside>
 
@@ -44,17 +51,14 @@
             <i data-lucide="sun" data-icon-sun class="hidden h-[18px] w-[18px]" aria-hidden="true"></i>
           </button>
           <span class="hidden rounded-lg border border-[#E8E8E8] px-3 py-1.5 text-xs font-medium text-[#17191E] sm:inline-flex dark:border-[#262932] dark:text-[#E8E8E8]">
-            Super Admin (Preview)
+            {{ request.user.full_name|default:request.user.email }}
           </span>
         </div>
       </header>
 
-      <div class="border-b border-[#C6A15B]/30 bg-[#C6A15B]/10 px-4 py-2 text-xs font-medium text-[#6B501B] sm:px-6 dark:border-[#D1AE6B]/25 dark:bg-[#D1AE6B]/10 dark:text-[#E7D0A0]">
-        Phase 2 Frontend Preview — Displaying fictional mock data only. Role-based permissions &amp; live PostgreSQL queries connect in Phases 3–5.
-      </div>
-
       <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8">
-        <div class="mx-auto max-w-[1360px]">
+        <div class="mx-auto max-w-[1360px] space-y-4">
+          {% include "components/alerts.html" %}
           {% block admin_content %}{% endblock %}
         </div>
       </main>

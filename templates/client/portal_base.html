@@ -21,11 +21,18 @@
         {% include "components/portal_nav_links.html" %}
       </nav>
 
-      <div class="border-t border-[#E8E8E8] p-3 dark:border-[#1E222B]">
+      <div class="space-y-1 border-t border-[#E8E8E8] p-3 dark:border-[#1E222B]">
         <a href="{% url 'public:home' %}" class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#5B606B] hover:bg-[#F7F7F8] dark:text-[#9CA0A8] dark:hover:bg-[#17191E]">
           <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
           Public Website
         </a>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#B91C1C] hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30">
+            <i data-lucide="log-out" class="h-4 w-4" aria-hidden="true"></i>
+            Sign Out
+          </button>
+        </form>
       </div>
     </aside>
 
@@ -55,18 +62,14 @@
             <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#C6A15B]"></span>
           </a>
           <a href="{% url 'portal:profile' %}" class="hidden items-center gap-2 rounded-lg border border-[#E8E8E8] px-3 py-1.5 text-xs font-medium text-[#17191E] hover:bg-[#F7F7F8] sm:inline-flex dark:border-[#262932] dark:text-[#E8E8E8] dark:hover:bg-[#17191E]">
-            Preview Client
+            {{ request.user.full_name|default:request.user.email }}
           </a>
         </div>
       </header>
 
-      <!-- Honest Mock Data Banner -->
-      <div class="border-b border-[#C6A15B]/30 bg-[#C6A15B]/10 px-4 py-2 text-xs font-medium text-[#6B501B] sm:px-6 dark:border-[#D1AE6B]/25 dark:bg-[#D1AE6B]/10 dark:text-[#E7D0A0]">
-        Phase 2 Frontend Preview — Displaying fictional mock data for layout review only. Live database &amp; authentication connect in Phases 3–5.
-      </div>
-
       <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8">
-        <div class="mx-auto max-w-[1280px]">
+        <div class="mx-auto max-w-[1280px] space-y-4">
+          {% include "components/alerts.html" %}
           {% block portal_content %}{% endblock %}
         </div>
       </main>
