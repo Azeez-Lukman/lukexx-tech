@@ -9,8 +9,58 @@
       <h1 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Business Profiles</h1>
       <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Manage proposed (unregistered) and officially registered businesses under one account.</p>
     </div>
-    <button type="button" class="btn-primary">Add Business Profile</button>
+    <button type="button" data-toggle-panel="add-business-panel" class="btn-primary">
+      <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+      Add Business Profile
+    </button>
   </div>
+
+  <!-- Collapsible Add Business Form -->
+  <form id="add-business-panel" method="post" class="card-surface mt-5 hidden space-y-4">
+    {% csrf_token %}
+    <div class="flex items-center justify-between border-b border-[#E8E8E8] pb-3 dark:border-[#232730]">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">New Business Profile</h2>
+      <button type="button" data-toggle-panel="add-business-panel" aria-label="Close form" class="text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8]">
+        <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="id_biz_name" class="form-label">Business name <span class="text-[#B91C1C]">*</span></label>
+        <input id="id_biz_name" name="business_name" type="text" required class="form-input" placeholder="e.g. BrightPath Advisory">
+      </div>
+      <div>
+        <label for="id_biz_status" class="form-label">Registration status</label>
+        <select id="id_biz_status" name="registration_status" class="form-input">
+          <option value="proposed">Proposed / Unregistered</option>
+          <option value="pending_registration">Registration in Progress</option>
+          <option value="registered">Officially Registered</option>
+        </select>
+      </div>
+      <div>
+        <label for="id_cac_num" class="form-label">CAC number (optional)</label>
+        <input id="id_cac_num" name="cac_number" type="text" class="form-input" placeholder="BN / RC / IT number if registered">
+      </div>
+      <div>
+        <label for="id_biz_stage" class="form-label">Business journey stage</label>
+        <select id="id_biz_stage" name="journey_stage" class="form-input">
+          <option value="idea">Idea Stage</option>
+          <option value="startup">Startup Stage</option>
+          <option value="establishment">Establishment Stage</option>
+          <option value="growth">Growth Stage</option>
+          <option value="sustainability">Sustainability Stage</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label for="id_biz_cat" class="form-label">Category / Industry</label>
+      <input id="id_biz_cat" name="category" type="text" class="form-input" placeholder="e.g. Retail, Technology, Consultancy">
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      <button type="submit" class="btn-primary" data-loading-text="Saving...">Save Business Profile</button>
+      <button type="button" data-toggle-panel="add-business-panel" class="btn-outline">Cancel</button>
+    </div>
+  </form>
 
   <div class="mt-6 grid gap-5 md:grid-cols-2">
     {% for biz in businesses %}
@@ -24,12 +74,25 @@
         </div>
         <div class="mt-4 rounded-lg bg-[#F7F7F8] p-3 text-xs dark:bg-[#0B0D11]">
           <p class="font-semibold text-[#17191E] dark:text-white">{{ biz.stage }}</p>
-          <p class="mt-1 text-[#5B606B] dark:text-[#9CA0A8]">{{ biz.compliance_due }}</p>
+          {% if biz.compliance_due %}
+            <p class="mt-1 text-[#8A6A28] dark:text-[#D1AE6B]">{{ biz.compliance_due.title }} · {{ biz.compliance_due.due_date|date:"d M Y" }}</p>
+          {% else %}
+            <p class="mt-1 text-[#5B606B] dark:text-[#9CA0A8]">No verified compliance deadlines recorded yet.</p>
+          {% endif %}
         </div>
         <div class="mt-4">
           <a href="{% url 'portal:business_detail' biz.id %}" class="btn-outline w-full text-xs">View Details</a>
         </div>
       </article>
+    {% empty %}
+      <div class="card-surface py-12 text-center md:col-span-2">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F7F7F8] text-[#5B606B] dark:bg-[#17191E] dark:text-[#9CA0A8]">
+          <i data-lucide="building-2" class="h-6 w-6" aria-hidden="true"></i>
+        </div>
+        <h2 class="mt-3 font-heading text-base font-semibold text-[#17191E] dark:text-white">No business profiles yet</h2>
+        <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Add a proposed or registered business to keep records organised.</p>
+        <button type="button" data-toggle-panel="add-business-panel" class="btn-primary mt-5 text-xs">Add Business Profile</button>
+      </div>
     {% endfor %}
   </div>
 {% endblock %}

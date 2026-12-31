@@ -9,8 +9,37 @@
       <h1 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Document Centre</h1>
       <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">All files are stored privately and accessed only by you and authorised staff.</p>
     </div>
-    <button type="button" class="btn-primary">Upload Document</button>
+    <button type="button" data-toggle-panel="upload-doc-panel" class="btn-primary">
+      <i data-lucide="upload" class="h-4 w-4" aria-hidden="true"></i>
+      Upload Document
+    </button>
   </div>
+
+  <!-- Collapsible Real Upload Form -->
+  <form id="upload-doc-panel" method="post" enctype="multipart/form-data" class="card-surface mt-5 hidden space-y-4">
+    {% csrf_token %}
+    <div class="flex items-center justify-between border-b border-[#E8E8E8] pb-3 dark:border-[#232730]">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Upload Private Document</h2>
+      <button type="button" data-toggle-panel="upload-doc-panel" aria-label="Close form" class="text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8]">
+        <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="id_doc_title" class="form-label">Document title <span class="text-[#B91C1C]">*</span></label>
+        <input id="id_doc_title" name="title" type="text" required class="form-input" placeholder="e.g. Valid Photo ID">
+      </div>
+      <div>
+        <label for="id_doc_file" class="form-label">Choose file <span class="text-[#B91C1C]">*</span></label>
+        <input id="id_doc_file" name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="form-input py-2">
+        <p class="form-hint">Allowed: PDF, JPG, PNG, DOC, DOCX · Max 10 MB</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      <button type="submit" class="btn-primary" data-loading-text="Uploading...">Upload Securely</button>
+      <button type="button" data-toggle-panel="upload-doc-panel" class="btn-outline">Cancel</button>
+    </div>
+  </form>
 
   <div class="card-surface mt-6 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
     {% for doc in documents %}
@@ -24,12 +53,20 @@
         </div>
         <div class="flex items-center gap-3">
           {% include "components/status_badge.html" with label=doc.status tone=doc.tone %}
-          {% if doc.status == "Rejected" %}
-            <button type="button" class="btn-charcoal text-xs">Replace File</button>
-          {% else %}
-            <button type="button" class="btn-outline text-xs">Download</button>
-          {% endif %}
+          <a href="{% url 'download_private_document' doc.id %}" class="btn-outline text-xs">
+            <i data-lucide="download" class="h-3.5 w-3.5" aria-hidden="true"></i>
+            Download
+          </a>
         </div>
+      </div>
+    {% empty %}
+      <div class="py-12 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F7F7F8] text-[#5B606B] dark:bg-[#17191E] dark:text-[#9CA0A8]">
+          <i data-lucide="folder-open" class="h-6 w-6" aria-hidden="true"></i>
+        </div>
+        <h2 class="mt-3 font-heading text-base font-semibold text-[#17191E] dark:text-white">No documents uploaded yet</h2>
+        <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Upload supporting documents securely whenever requested.</p>
+        <button type="button" data-toggle-panel="upload-doc-panel" class="btn-primary mt-5 text-xs">Upload Document</button>
       </div>
     {% endfor %}
   </div>

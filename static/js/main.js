@@ -136,6 +136,21 @@
       return;
     }
 
+    // ---- Toggle collapsible panel/form (dashboard action buttons) ----
+    const panelBtn = e.target.closest('[data-toggle-panel]');
+    if (panelBtn) {
+      const targetId = panelBtn.getAttribute('data-toggle-panel');
+      const target = targetId ? document.getElementById(targetId) : null;
+      if (target) {
+        target.classList.toggle('hidden');
+        if (!target.classList.contains('hidden')) {
+          const firstInput = target.querySelector('input, select, textarea');
+          if (firstInput) firstInput.focus();
+        }
+      }
+      return;
+    }
+
     // ---- Dismiss alert manually ----
     const closeAlertBtn = e.target.closest('[data-alert-close]');
     if (closeAlertBtn) {

@@ -9,8 +9,45 @@
       <h1 class="font-heading text-xl font-semibold text-[#17191E] dark:text-white">Support Requests</h1>
       <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Ask questions, report issues and review replies from our team.</p>
     </div>
-    <button type="button" class="btn-primary">New Support Request</button>
+    <button type="button" data-toggle-panel="new-ticket-panel" class="btn-primary">
+      <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+      New Support Request
+    </button>
   </div>
+
+  <!-- Collapsible New Ticket Form -->
+  <form id="new-ticket-panel" method="post" class="card-surface mt-5 hidden space-y-4">
+    {% csrf_token %}
+    <div class="flex items-center justify-between border-b border-[#E8E8E8] pb-3 dark:border-[#232730]">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Open a Support Ticket</h2>
+      <button type="button" data-toggle-panel="new-ticket-panel" aria-label="Close form" class="text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8]">
+        <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div class="sm:col-span-2">
+        <label for="id_tkt_subject" class="form-label">Subject <span class="text-[#B91C1C]">*</span></label>
+        <input id="id_tkt_subject" name="subject" type="text" required class="form-input" placeholder="Brief summary of your question">
+      </div>
+      <div>
+        <label for="id_tkt_priority" class="form-label">Priority</label>
+        <select id="id_tkt_priority" name="priority" class="form-input">
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label for="id_tkt_msg" class="form-label">Message</label>
+      <textarea id="id_tkt_msg" name="message" rows="3" class="form-input" placeholder="Share helpful details so our team can assist faster..."></textarea>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      <button type="submit" class="btn-primary" data-loading-text="Submitting...">Submit Ticket</button>
+      <button type="button" data-toggle-panel="new-ticket-panel" class="btn-outline">Cancel</button>
+    </div>
+  </form>
+
   <div class="card-surface mt-6 divide-y divide-[#E8E8E8] dark:divide-[#232730]">
     {% for t in tickets %}
       <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
@@ -20,6 +57,15 @@
           <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Last updated {{ t.updated }}</p>
         </div>
         {% include "components/status_badge.html" with label=t.status tone=t.tone %}
+      </div>
+    {% empty %}
+      <div class="py-12 text-center">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F7F7F8] text-[#5B606B] dark:bg-[#17191E] dark:text-[#9CA0A8]">
+          <i data-lucide="life-buoy" class="h-6 w-6" aria-hidden="true"></i>
+        </div>
+        <h2 class="mt-3 font-heading text-base font-semibold text-[#17191E] dark:text-white">No support tickets yet</h2>
+        <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Need help with an application or account question? Open a request anytime.</p>
+        <button type="button" data-toggle-panel="new-ticket-panel" class="btn-primary mt-5 text-xs">New Support Request</button>
       </div>
     {% endfor %}
   </div>

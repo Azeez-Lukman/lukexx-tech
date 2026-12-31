@@ -340,7 +340,28 @@ def documents_view(request):
 
 @client_required
 def appointments_view(request):
+    from datetime import datetime
+    from apps.appointments.services import book_appointment
+
     client = _get_client_profile(request.user)
+    if request.method == "POST":
+        type_id = request.POST.get("appointment_type")
+        date_str = request.POST.get("date", "")
+        time_str = request.POST.get("time", "")
+        notes = (request.POST.get("notes") or "").strip()
+        appt_type = AppointmentType.objects.filter(id=type_id, is_active=True).first()
+        if not appt_type or not date_str or not time_str:
+            messages.error(request, "Please choose an appointment type, date and time.")
+        else:
+            try:
+                naive_dt = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+                aware_dt = timezone.make_aware(naive_dt, timezone.get_current_timezone())
+                book_appointment(client=client, appointment_type=appt_type, start_datetime=aware_dt, notes=notes)
+                messages.success(request, f"Appointment requested for {aware_dt:%d %b %Y at %H:%M}.")
+                return redirect("portal:appointments")
+            except (ValueError, ValidationError) as exc:
+                messages.error(request, str(exc))
+
     appts = [
         {
             "type": a.appointment_type.name,
@@ -361,12 +382,25 @@ def appointments_view(request):
 
 @client_required
 def support_view(request):
+    from apps.support.models import SupportMessage
+
     client = _get_client_profile(request.user)
     if request.method == "POST":
         subject = (request.POST.get("subject") or "").strip()
-        if subject:
+        message_body = (request.POST.get("message") or "").strip()
+        priority = request.POST.get("priority") or SupportTicket.Priority.NORMAL
+        if not subject:
+            messages.error(request, "Please enter a subject for your request.")
+        else:
             ref = f"TKT-{timezone.now().year}-{uuid.uuid4().hex[:6].upper()}"
-            SupportTicket.objects.create(reference_number=ref, client=client, subject=subject)
+            ticket = SupportTicket.objects.create(
+                reference_number=ref,
+                client=client,
+                subject=subject,
+                priority=priority,
+            )
+            if message_body:
+                SupportMessage.objects.create(ticket=ticket, sender=request.user, body=message_body, is_internal=False)
             messages.success(request, f"Support request created ({ref}).")
             return redirect("portal:support")
 
