@@ -1,60 +1,228 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}About Us — Lukexx Technology{% endblock %}
 
 {% block content %}
-  <section class="border-b border-[#E8E8E8] py-16 lg:py-20 dark:border-[#1E222B]">
-    <div class="container-lukexx max-w-3xl">
-      <span class="eyebrow">About Lukexx Technology</span>
-      <h1 class="mt-4 font-heading text-3xl font-bold tracking-tight text-[#17191E] sm:text-4xl dark:text-white">
-        Helping entrepreneurs build stronger, more organised businesses.
-      </h1>
-      <p class="mt-5 text-base leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
-        Lukexx Business and Technology Limited (operating as Lukexx Technology) is a business support and digital solutions company helping individuals, startups and established businesses turn ideas into structured, visible and sustainable enterprises.
-      </p>
+  <!-- Editorial Dark Header Band (cohesive with Homepage Hero) -->
+  <section class="relative overflow-hidden bg-[#0B0D11]">
+    <img src="{% static 'images/hero-bg.jpg' %}" alt="" aria-hidden="true"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-30">
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0D11]/95 via-[#0B0D11]/88 to-[#0B0D11]/70"></div>
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D1AE6B]/60 to-transparent"></div>
+
+    <!-- Subtle oversized emblem watermark on large screens -->
+    <img src="{% static 'images/lukexx-logo-mark.png' %}" alt="" aria-hidden="true"
+      class="pointer-events-none absolute -right-16 top-1/2 hidden h-[420px] w-[420px] -translate-y-1/2 object-contain opacity-[0.06] lg:block">
+
+    <div class="container-lukexx relative py-20 lg:py-24">
+      <div class="max-w-3xl">
+        <p class="border-l-2 border-[#D1AE6B] pl-3.5 font-heading text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
+          About Lukexx Technology
+        </p>
+        <h1 class="mt-5 font-heading text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[3rem]">
+          Helping entrepreneurs build stronger, more organised businesses.
+        </h1>
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#D8DAE0] sm:text-lg">
+          Lukexx Business and Technology Limited (operating as Lukexx Technology) is a business support and digital solutions company helping individuals, startups and established businesses turn ideas into structured, visible and sustainable enterprises.
+        </p>
+      </div>
     </div>
   </section>
 
-  <section class="py-16">
-    <div class="container-lukexx grid gap-6 md:grid-cols-2">
-      <div class="card-surface">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Our Mission</p>
-        <p class="mt-3 text-base leading-relaxed text-[#17191E] dark:text-[#E8E8E8]">
+  <!-- Asymmetric Editorial Intro: How We Think -->
+  <section class="border-b border-[#E8E8E8] bg-white py-16 lg:py-24 dark:border-[#1E222B] dark:bg-[#0B0D11]">
+    <div class="container-lukexx grid gap-12 lg:grid-cols-12 lg:items-start">
+      <div class="lg:col-span-5">
+        <p class="font-heading text-xs font-semibold uppercase tracking-[0.16em] text-[#8A6A28] dark:text-[#D1AE6B]">
+          Our Approach
+        </p>
+        <h2 class="mt-3 font-heading text-2xl font-semibold leading-snug tracking-tight text-[#17191E] sm:text-3xl dark:text-white">
+          One partner. From business idea to business growth.
+        </h2>
+        <p class="mt-4 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+          Instead of forcing founders to coordinate separate agents, designers and advisors, we bring structure, compliance guidance and digital execution together inside one clear platform.
+        </p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+        <div class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-5 dark:border-[#232730] dark:bg-[#12151B]">
+          <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+            <i data-lucide="landmark" class="h-5 w-5" aria-hidden="true"></i>
+          </div>
+          <h3 class="mt-4 font-heading text-sm font-semibold text-[#17191E] dark:text-white">Structure First</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+            Registration, identity documentation and compliance foundations handled with clarity.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-5 dark:border-[#232730] dark:bg-[#12151B]">
+          <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+            <i data-lucide="globe" class="h-5 w-5" aria-hidden="true"></i>
+          </div>
+          <h3 class="mt-4 font-heading text-sm font-semibold text-[#17191E] dark:text-white">Digital Presence</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+            Modern websites, web apps and visibility tools designed to build immediate credibility.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-5 dark:border-[#232730] dark:bg-[#12151B]">
+          <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+            <i data-lucide="compass" class="h-5 w-5" aria-hidden="true"></i>
+          </div>
+          <h3 class="mt-4 font-heading text-sm font-semibold text-[#17191E] dark:text-white">Guided Growth</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">
+            Practical planning, branding and consultancy tailored to each stage of your journey.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- High-Contrast Mission & Vision Pairing -->
+  <section class="py-16 lg:py-24">
+    <div class="container-lukexx grid gap-6 lg:grid-cols-2">
+      <!-- Mission: Crisp Light Architectural Panel -->
+      <article class="relative overflow-hidden rounded-2xl border border-[#E8E8E8] bg-white p-8 sm:p-10 dark:border-[#232730] dark:bg-[#12151B]">
+        <div class="absolute inset-x-0 top-0 h-1 bg-[#C6A15B]"></div>
+        <div class="flex items-center justify-between">
+          <span class="font-heading text-xs font-semibold uppercase tracking-[0.18em] text-[#8A6A28] dark:text-[#D1AE6B]">
+            Our Mission
+          </span>
+          <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/15 text-[#8A6A28] dark:text-[#D1AE6B]">
+            <i data-lucide="target" class="h-5 w-5" aria-hidden="true"></i>
+          </span>
+        </div>
+        <p class="mt-6 font-heading text-xl font-medium leading-relaxed text-[#17191E] sm:text-[1.35rem] dark:text-white">
           To empower individuals and businesses with the professional guidance, business services and digital solutions they need to establish, manage and grow sustainable businesses.
         </p>
-      </div>
-      <div class="card-surface">
-        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Our Vision</p>
-        <p class="mt-3 text-base leading-relaxed text-[#17191E] dark:text-[#E8E8E8]">
+      </article>
+
+      <!-- Vision: Bold Charcoal Contrast Panel -->
+      <article class="relative overflow-hidden rounded-2xl border border-[#232730] bg-[#17191E] p-8 text-white sm:p-10">
+        <div class="absolute inset-x-0 top-0 h-1 bg-[#D1AE6B]"></div>
+        <div class="flex items-center justify-between">
+          <span class="font-heading text-xs font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
+            Our Vision
+          </span>
+          <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#D1AE6B]/15 text-[#D1AE6B]">
+            <i data-lucide="eye" class="h-5 w-5" aria-hidden="true"></i>
+          </span>
+        </div>
+        <p class="mt-6 font-heading text-xl font-medium leading-relaxed text-white sm:text-[1.35rem]">
           To become a trusted business support and digital solutions company, helping entrepreneurs and businesses build stronger, more organised and growth-ready enterprises.
         </p>
-      </div>
+      </article>
     </div>
   </section>
 
-  <section class="border-y border-[#E8E8E8] bg-[#F7F7F8] py-16 dark:border-[#1E222B] dark:bg-[#0E1117]">
+  <!-- Core Values: Numbered Editorial Grid with Lucide Icons -->
+  <section class="border-y border-[#E8E8E8] bg-[#F7F7F8] py-16 lg:py-24 dark:border-[#1E222B] dark:bg-[#0E1117]">
     <div class="container-lukexx">
-      <h2 class="font-heading text-2xl font-semibold text-[#17191E] dark:text-white">Our Core Values</h2>
-      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Integrity</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Honest communication, accurate representation and transparent workflows.</p></div>
-        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Professionalism</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Consistent standards across documentation, support and service delivery.</p></div>
-        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Innovation</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Practical technology that removes unnecessary friction for clients.</p></div>
-        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Excellence</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Attention to detail in every registration, design and advisory engagement.</p></div>
-        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Customer Commitment</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Clear updates, responsive support and respect for your business goals.</p></div>
-        <div class="card-surface"><h3 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Growth</h3><p class="mt-1.5 text-sm text-[#4B505A] dark:text-[#C4C6CB]">Helping businesses progress from idea through establishment to sustainability.</p></div>
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p class="font-heading text-xs font-semibold uppercase tracking-[0.16em] text-[#8A6A28] dark:text-[#D1AE6B]">
+            What Guides Us
+          </p>
+          <h2 class="mt-2 font-heading text-2xl font-semibold text-[#17191E] sm:text-3xl dark:text-white">
+            Our Core Values
+          </h2>
+        </div>
+        <p class="max-w-md text-sm text-[#4B505A] dark:text-[#C4C6CB]">
+          Every application, website, advisory session and client message is built around six consistent standards.
+        </p>
+      </div>
+
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <article class="group rounded-xl border border-[#E8E8E8] bg-white p-6 transition hover:border-[#C6A15B]/70 dark:border-[#232730] dark:bg-[#12151B] dark:hover:border-[#D1AE6B]/60">
+          <div class="flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/12 text-[#8A6A28] transition group-hover:bg-[#C6A15B]/20 dark:text-[#D1AE6B]">
+              <i data-lucide="shield-check" class="h-5 w-5" aria-hidden="true"></i>
+            </span>
+            <span class="font-heading text-xs font-semibold tracking-[0.16em] text-[#9CA0A8] dark:text-[#5B606B]">01</span>
+          </div>
+          <h3 class="mt-5 font-heading text-base font-semibold text-[#17191E] dark:text-white">Integrity</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Honest communication, accurate representation and transparent workflows.</p>
+        </article>
+
+        <article class="group rounded-xl border border-[#E8E8E8] bg-white p-6 transition hover:border-[#C6A15B]/70 dark:border-[#232730] dark:bg-[#12151B] dark:hover:border-[#D1AE6B]/60">
+          <div class="flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/12 text-[#8A6A28] transition group-hover:bg-[#C6A15B]/20 dark:text-[#D1AE6B]">
+              <i data-lucide="briefcase" class="h-5 w-5" aria-hidden="true"></i>
+            </span>
+            <span class="font-heading text-xs font-semibold tracking-[0.16em] text-[#9CA0A8] dark:text-[#5B606B]">02</span>
+          </div>
+          <h3 class="mt-5 font-heading text-base font-semibold text-[#17191E] dark:text-white">Professionalism</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Consistent standards across documentation, support and service delivery.</p>
+        </article>
+
+        <article class="group rounded-xl border border-[#E8E8E8] bg-white p-6 transition hover:border-[#C6A15B]/70 dark:border-[#232730] dark:bg-[#12151B] dark:hover:border-[#D1AE6B]/60">
+          <div class="flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/12 text-[#8A6A28] transition group-hover:bg-[#C6A15B]/20 dark:text-[#D1AE6B]">
+              <i data-lucide="cpu" class="h-5 w-5" aria-hidden="true"></i>
+            </span>
+            <span class="font-heading text-xs font-semibold tracking-[0.16em] text-[#9CA0A8] dark:text-[#5B606B]">03</span>
+          </div>
+          <h3 class="mt-5 font-heading text-base font-semibold text-[#17191E] dark:text-white">Innovation</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Practical technology that removes unnecessary friction for clients.</p>
+        </article>
+
+        <article class="group rounded-xl border border-[#E8E8E8] bg-white p-6 transition hover:border-[#C6A15B]/70 dark:border-[#232730] dark:bg-[#12151B] dark:hover:border-[#D1AE6B]/60">
+          <div class="flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/12 text-[#8A6A28] transition group-hover:bg-[#C6A15B]/20 dark:text-[#D1AE6B]">
+              <i data-lucide="award" class="h-5 w-5" aria-hidden="true"></i>
+            </span>
+            <span class="font-heading text-xs font-semibold tracking-[0.16em] text-[#9CA0A8] dark:text-[#5B606B]">04</span>
+          </div>
+          <h3 class="mt-5 font-heading text-base font-semibold text-[#17191E] dark:text-white">Excellence</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Attention to detail in every registration, design and advisory engagement.</p>
+        </article>
+
+        <article class="group rounded-xl border border-[#E8E8E8] bg-white p-6 transition hover:border-[#C6A15B]/70 dark:border-[#232730] dark:bg-[#12151B] dark:hover:border-[#D1AE6B]/60">
+          <div class="flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/12 text-[#8A6A28] transition group-hover:bg-[#C6A15B]/20 dark:text-[#D1AE6B]">
+              <i data-lucide="heart-handshake" class="h-5 w-5" aria-hidden="true"></i>
+            </span>
+            <span class="font-heading text-xs font-semibold tracking-[0.16em] text-[#9CA0A8] dark:text-[#5B606B]">05</span>
+          </div>
+          <h3 class="mt-5 font-heading text-base font-semibold text-[#17191E] dark:text-white">Customer Commitment</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Clear updates, responsive support and respect for your business goals.</p>
+        </article>
+
+        <article class="group rounded-xl border border-[#E8E8E8] bg-white p-6 transition hover:border-[#C6A15B]/70 dark:border-[#232730] dark:bg-[#12151B] dark:hover:border-[#D1AE6B]/60">
+          <div class="flex items-center justify-between">
+            <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#C6A15B]/12 text-[#8A6A28] transition group-hover:bg-[#C6A15B]/20 dark:text-[#D1AE6B]">
+              <i data-lucide="trending-up" class="h-5 w-5" aria-hidden="true"></i>
+            </span>
+            <span class="font-heading text-xs font-semibold tracking-[0.16em] text-[#9CA0A8] dark:text-[#5B606B]">06</span>
+          </div>
+          <h3 class="mt-5 font-heading text-base font-semibold text-[#17191E] dark:text-white">Growth</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#4B505A] dark:text-[#C4C6CB]">Helping businesses progress from idea through establishment to sustainability.</p>
+        </article>
       </div>
     </div>
   </section>
 
-  <section class="py-16">
-    <div class="container-lukexx max-w-3xl text-center">
-      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Our Brand Promise</p>
-      <p class="mt-3 font-heading text-xl font-medium leading-relaxed text-[#17191E] sm:text-2xl dark:text-white">
-        “At Lukexx Technology, we make business easier to establish, manage and grow through reliable services, practical guidance and technology-driven solutions.”
-      </p>
-      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-        <a href="{% url 'public:services' %}" class="btn-primary">Explore Our Services</a>
-        <a href="{% url 'public:contact' %}" class="btn-outline">Talk to Us</a>
+  <!-- Executive Brand Promise & CTA Band -->
+  <section class="relative overflow-hidden bg-[#17191E] py-16 text-white lg:py-24">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D1AE6B]/50 to-transparent"></div>
+    <div class="container-lukexx max-w-4xl">
+      <div class="border-l-2 border-[#D1AE6B] pl-6 sm:pl-8">
+        <p class="font-heading text-xs font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
+          Our Brand Promise
+        </p>
+        <p class="mt-4 font-heading text-xl font-medium leading-relaxed text-white sm:text-2xl lg:text-[1.75rem]">
+          “At Lukexx Technology, we make business easier to establish, manage and grow through reliable services, practical guidance and technology-driven solutions.”
+        </p>
+      </div>
+      <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:pl-8">
+        <a href="{% url 'public:services' %}" class="btn-primary px-6 py-3">
+          Explore Our Services
+          <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+        </a>
+        <a href="{% url 'public:contact' %}" class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3A3F4B] px-6 py-3 text-sm font-semibold text-white transition hover:border-[#D1AE6B] hover:text-[#D1AE6B]">
+          Talk to Us
+        </a>
       </div>
     </div>
   </section>
