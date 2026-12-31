@@ -75,6 +75,162 @@
     });
   }
 
+  // Upgrade every native <select class="form-input"> into a sleek Lukexx dropdown
+  function initCustomSelects() {
+    const selects = document.querySelectorAll('select.form-input:not([data-lkx-enhanced])');
+    selects.forEach((native) => {
+      native.dataset.lkxEnhanced = 'true';
+      native.classList.add('sr-only');
+      native.setAttribute('tabindex', '-1');
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'relative w-full';
+      native.parentNode.insertBefore(wrapper, native);
+      wrapper.appendChild(native);
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'lkx-select-trigger';
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'truncate';
+      const chevron = document.createElement('span');
+      chevron.className = 'shrink-0 text-[#5B606B] transition-transform duration-150 dark:text-[#9CA0A8]';
+      chevron.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+      trigger.appendChild(labelSpan);
+      trigger.appendChild(chevron);
+      wrapper.appendChild(trigger);
+
+      const menu = document.createElement('div');
+      menu.className = 'lkx-select-menu hidden';
+      menu.setAttribute('role', 'listbox');
+
+      const allOptions = Array.from(native.options);
+      let searchInput = null;
+      if (allOptions.length >= 10) {
+        const searchWrap = document.createElement('div');
+        searchWrap.className = 'border-b border-[#E8E8E8] p-2 dark:border-[#232730]';
+        searchInput = document.createElement('input');
+        searchInput.type = 'text';
+        searchInput.placeholder = 'Filter options...';
+        searchInput.className = 'w-full rounded-lg border border-[#E8E8E8] bg-[#F7F7F8] px-3 py-1.5 text-xs text-[#17191E] placeholder-[#7C828D] focus:border-[#C6A15B] focus:outline-none dark:border-[#262932] dark:bg-[#0B0D11] dark:text-[#F4F5F7]';
+        searchWrap.appendChild(searchInput);
+        menu.appendChild(searchWrap);
+      }
+
+      const listContainer = document.createElement('div');
+      listContainer.className = 'max-h-64 overflow-y-auto py-1';
+      menu.appendChild(listContainer);
+      wrapper.appendChild(menu);
+
+      function updateLabel() {
+        const selected = native.options[native.selectedIndex];
+        labelSpan.textContent = selected ? selected.text : '';
+        if (!selected || selected.value === '') {
+          labelSpan.classList.add('text-[#7C828D]');
+        } else {
+          labelSpan.classList.remove('text-[#7C828D]');
+        }
+      }
+
+      function renderOptions(filter = '') {
+        listContainer.innerHTML = '';
+        const q = filter.trim().toLowerCase();
+        let anyVisible = false;
+
+        Array.from(native.children).forEach((child) => {
+          if (child.tagName === 'OPTGROUP') {
+            const matching = Array.from(child.children).filter(
+              (opt) => !q || opt.text.toLowerCase().includes(q)
+            );
+            if (matching.length === 0) return;
+            const header = document.createElement('div');
+            header.className = 'lkx-select-group';
+            header.textContent = child.label;
+            listContainer.appendChild(header);
+            matching.forEach((opt) => {
+              listContainer.appendChild(makeOptionBtn(opt));
+              anyVisible = true;
+            });
+          } else if (child.tagName === 'OPTION') {
+            if (q && !child.text.toLowerCase().includes(q)) return;
+            listContainer.appendChild(makeOptionBtn(child));
+            anyVisible = true;
+          }
+        });
+
+        if (!anyVisible) {
+          const empty = document.createElement('div');
+          empty.className = 'px-3.5 py-4 text-center text-xs text-[#5B606B] dark:text-[#9CA0A8]';
+          empty.textContent = 'No matching options';
+          listContainer.appendChild(empty);
+        }
+      }
+
+      function makeOptionBtn(opt) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'lkx-select-option';
+        btn.setAttribute('role', 'option');
+        const isSelected = opt.value === native.value;
+        btn.setAttribute('data-selected', String(isSelected));
+        btn.innerHTML = `<span>${opt.text}</span>` + (isSelected
+          ? '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+          : '');
+        btn.addEventListener('click', () => {
+          native.value = opt.value;
+          native.dispatchEvent(new Event('change', { bubbles: true }));
+          updateLabel();
+          closeMenu();
+        });
+        return btn;
+      }
+
+      function openMenu() {
+        document.querySelectorAll('.lkx-select-menu').forEach((m) => {
+          if (m !== menu) m.classList.add('hidden');
+        });
+        renderOptions(searchInput ? searchInput.value : '');
+        menu.classList.remove('hidden');
+        trigger.setAttribute('aria-expanded', 'true');
+        chevron.classList.add('rotate-180');
+        if (searchInput) {
+          searchInput.value = '';
+          setTimeout(() => searchInput.focus(), 10);
+        }
+      }
+
+      function closeMenu() {
+        menu.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
+        chevron.classList.remove('rotate-180');
+      }
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (menu.classList.contains('hidden')) openMenu();
+        else closeMenu();
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', () => renderOptions(searchInput.value));
+        searchInput.addEventListener('click', (e) => e.stopPropagation());
+      }
+
+      document.addEventListener('click', (e) => {
+        if (!wrapper.contains(e.target)) closeMenu();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+      });
+
+      updateLabel();
+    });
+  }
+
   // Initialize from saved preference (default: light)
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   applyTheme(savedTheme);
@@ -82,10 +238,12 @@
     document.addEventListener('DOMContentLoaded', () => {
       initAlerts();
       initCountdowns();
+      initCustomSelects();
     });
   } else {
     initAlerts();
     initCountdowns();
+    initCustomSelects();
   }
 
   document.addEventListener('click', function (e) {

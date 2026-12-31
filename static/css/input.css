@@ -84,6 +84,27 @@
     @apply mt-1 text-xs font-medium text-[#B91C1C] dark:text-[#F87171];
   }
 
+  /* Custom Lukexx select dropdown styling */
+  .lkx-select-trigger {
+    @apply flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-[#D4D6DC] bg-white px-3.5 py-2.5 text-left text-sm text-[#17191E] transition hover:border-[#C6A15B]/70 focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/30 dark:border-[#2C303A] dark:bg-[#0B0D11] dark:text-[#F4F5F7] dark:hover:border-[#D1AE6B]/60 dark:focus:border-[#D1AE6B];
+  }
+
+  .lkx-select-menu {
+    @apply absolute left-0 right-0 z-50 mt-1.5 overflow-hidden rounded-xl border border-[#E8E8E8] bg-white shadow-lg dark:border-[#262932] dark:bg-[#12151B];
+  }
+
+  .lkx-select-group {
+    @apply px-3.5 pb-1 pt-3 font-heading text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8A6A28] dark:text-[#D1AE6B];
+  }
+
+  .lkx-select-option {
+    @apply flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm text-[#17191E] transition hover:bg-[#C6A15B]/12 hover:text-[#17191E] dark:text-[#E8E8E8] dark:hover:bg-[#D1AE6B]/15 dark:hover:text-white;
+  }
+
+  .lkx-select-option[data-selected="true"] {
+    @apply bg-[#C6A15B]/15 font-semibold text-[#6B501B] dark:bg-[#D1AE6B]/20 dark:text-[#D1AE6B];
+  }
+
   /* Subtle gold eyebrow badge */
   .eyebrow {
     @apply inline-flex items-center gap-2 rounded-full border border-[#C6A15B]/40 bg-[#C6A15B]/10 px-3 py-1 text-xs font-semibold tracking-wide text-[#7E6024] dark:border-[#D1AE6B]/30 dark:bg-[#D1AE6B]/10 dark:text-[#D1AE6B];
