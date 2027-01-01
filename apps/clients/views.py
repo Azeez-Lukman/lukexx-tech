@@ -204,9 +204,30 @@ def application_detail_view(request, ref: str):
 
 @client_required
 def new_application_view(request):
+    import json
+    from apps.services.models import ServiceRequirement
+    from apps.services.utils import build_requirements_template
+
     client = _get_client_profile(request.user)
-    categories = ServiceCategory.objects.filter(is_active=True).prefetch_related("services")
+    categories = ServiceCategory.objects.filter(is_active=True).prefetch_related("services__requirements")
     businesses = BusinessProfile.objects.filter(client=client)
+
+    templates_by_slug: dict[str, str] = {}
+    for cat in categories:
+        for svc in cat.services.all():
+            if not svc.is_active:
+                continue
+            reqs = list(svc.requirements.all())
+            elig = [r.label for r in reqs if r.requirement_type == ServiceRequirement.RequirementType.ELIGIBILITY]
+            docs = [r.label for r in reqs if r.requirement_type == ServiceRequirement.RequirementType.DOCUMENT]
+            templates_by_slug[svc.slug] = build_requirements_template(
+                title=svc.name,
+                requirements=elig,
+                documents=docs,
+            )
+
+    selected_slug = (request.GET.get("service") or request.POST.get("service") or "").strip()
+    initial_details = templates_by_slug.get(selected_slug, "")
 
     if request.method == "POST":
         service_slug = request.POST.get("service", "")
@@ -227,10 +248,33 @@ def new_application_view(request):
                     actor=request.user,
                     request=request,
                 )
-                messages.success(request, f"Application submitted successfully ({app_obj.reference_number}).")
+                # Attach optional uploaded supporting documents
+                uploaded_count = 0
+                for uploaded in request.FILES.getlist("documents"):
+                    try:
+                        validate_uploaded_file(uploaded)
+                        Document.objects.create(
+                            client=client,
+                            application=app_obj,
+                            title=uploaded.name,
+                            file=uploaded,
+                            original_filename=uploaded.name,
+                            file_size=uploaded.size,
+                            content_type=getattr(uploaded, "content_type", ""),
+                            uploaded_by=request.user,
+                        )
+                        uploaded_count += 1
+                    except ValidationError as file_exc:
+                        messages.warning(request, f"Skipped '{uploaded.name}': {' '.join(file_exc.messages)}")
+
+                msg = f"Application submitted ({app_obj.reference_number})."
+                if uploaded_count:
+                    msg += f" {uploaded_count} document(s) attached."
+                messages.success(request, msg)
                 return redirect("portal:application_detail", ref=app_obj.reference_number)
             except ValidationError as exc:
                 messages.error(request, " ".join(exc.messages))
+        initial_details = details
 
     return render(
         request,
@@ -241,6 +285,9 @@ def new_application_view(request):
                 for c in categories
             ],
             "businesses": [{"id": str(b.id), "name": b.business_name, "status": b.get_registration_status_display()} for b in businesses],
+            "selected_slug": selected_slug,
+            "initial_details": initial_details,
+            "templates_json": json.dumps(templates_by_slug),
         },
     )
 

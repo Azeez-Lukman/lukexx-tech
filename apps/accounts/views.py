@@ -22,7 +22,19 @@ from .services import (
 from .totp import verify_totp_code
 
 
-def _finalize_login(request, user: User, remember: bool) -> None:
+def _safe_next_url(request, candidate: str | None) -> str | None:
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    if candidate and url_has_allowed_host_and_scheme(
+        url=candidate,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return candidate
+    return None
+
+
+def _finalize_login(request, user: User, remember: bool) -> str:
     login(request, user)
     if remember:
         request.session.set_expiry(60 * 60 * 24 * 14)  # 14 days
@@ -30,16 +42,24 @@ def _finalize_login(request, user: User, remember: bool) -> None:
         request.session.set_expiry(0)  # browser session only
     clear_failed_logins(request, user.email)
     log_audit_event(action="account.login_success", entity_type="User", entity_id=str(user.id), actor=user, request=request)
+    pending_next = _safe_next_url(request, request.session.pop("pending_next_url", None))
+    if pending_next and user.role == User.Role.CLIENT:
+        return pending_next
+    return get_post_login_redirect(user)
 
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect(get_post_login_redirect(request.user))
+        next_url = _safe_next_url(request, request.GET.get("next"))
+        return redirect(next_url or get_post_login_redirect(request.user))
 
     if request.method == "POST":
         email = (request.POST.get("email") or "").strip().lower()
         password = request.POST.get("password") or ""
         remember = bool(request.POST.get("remember"))
+        post_next = _safe_next_url(request, request.POST.get("next") or request.GET.get("next"))
+        if post_next:
+            request.session["pending_next_url"] = post_next
 
         if is_login_rate_limited(request, email):
             messages.error(request, "Too many failed sign-in attempts. Please wait 15 minutes and try again.")
@@ -60,8 +80,7 @@ def login_view(request):
                 request.session["pending_2fa_user_id"] = str(user.id)
                 request.session["pending_2fa_remember"] = remember
                 return redirect("accounts:two_factor_verify")
-            _finalize_login(request, user, remember)
-            return redirect(get_post_login_redirect(user))
+            return redirect(_finalize_login(request, user, remember))
 
         record_failed_login(request, email)
         messages.error(request, "Invalid email address or password.")
@@ -98,8 +117,7 @@ def two_factor_verify_view(request):
             totp_device.save(update_fields=["last_used_timestep"])
             remember = bool(request.session.pop("pending_2fa_remember", False))
             request.session.pop("pending_2fa_user_id", None)
-            _finalize_login(request, user, remember)
-            return redirect(get_post_login_redirect(user))
+            return redirect(_finalize_login(request, user, remember))
 
         record_failed_login(request, user.email)
         messages.error(request, "Invalid authenticator code. Please try again.")
@@ -116,7 +134,12 @@ def two_factor_verify_view(request):
 
 def register_view(request):
     if request.user.is_authenticated:
-        return redirect(get_post_login_redirect(request.user))
+        next_url = _safe_next_url(request, request.GET.get("next"))
+        return redirect(next_url or get_post_login_redirect(request.user))
+
+    incoming_next = _safe_next_url(request, request.GET.get("next"))
+    if incoming_next:
+        request.session["pending_next_url"] = incoming_next
 
     if request.method == "POST":
         full_name = (request.POST.get("full_name") or "").strip()

@@ -814,3 +814,41 @@ class LukexxIntegrationQATests(TestCase):
         self.assertTrue(AuditLog.objects.filter(action="service.updated").exists())
         self.assertTrue(AuditLog.objects.filter(action="service.requirement_added").exists())
         self.assertTrue(AuditLog.objects.filter(action="service.requirement_deleted").exists())
+
+    def test_apply_for_service_routing_and_editable_requirements_template(self):
+        slug = "business-name-registration"
+        target_url = f"{reverse('portal:new_application')}?service={slug}"
+
+        # Public service page has Copy Template, editable textarea & direct Apply link
+        pub_resp = self.client.get(reverse("public:service_detail", args=[slug]))
+        self.assertEqual(pub_resp.status_code, 200)
+        self.assertContains(pub_resp, "Copy Template")
+        self.assertContains(pub_resp, 'id="req-template-box"')
+        self.assertContains(pub_resp, target_url)
+
+        # Signed-in client lands directly on pre-selected, pre-filled editable form
+        self.client.force_login(self.client_a_user)
+        form_resp = self.client.get(target_url)
+        self.assertEqual(form_resp.status_code, 200)
+        self.assertContains(form_resp, f'value="{slug}" selected')
+        self.assertContains(form_resp, "REQUIRED DETAILS:")
+        self.assertContains(form_resp, "NIN Card")
+
+        # Submitting after editing creates the application cleanly
+        submit_resp = self.client.post(
+            reverse("portal:new_application"),
+            {
+                "service": slug,
+                "details": "=== BUSINESS NAME REGISTRATION ===\n1. Business Name 1: Lukexx Demo",
+            },
+        )
+        self.assertEqual(submit_resp.status_code, 302)
+        self.assertIn("/portal/applications/LKX-", submit_resp["Location"])
+
+        # Logged-out client logging in with ?next= returns directly to the service form
+        self.client.logout()
+        login_resp = self.client.post(
+            f"{reverse('accounts:login')}?next={target_url}",
+            {"email": self.client_a_user.email, "password": "StrongTestPassword123!"},
+        )
+        self.assertRedirects(login_resp, target_url, fetch_redirect_response=False)

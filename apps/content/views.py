@@ -64,6 +64,7 @@ def _format_public_price(db_service) -> tuple[str, bool]:
 
 def service_detail_view(request, slug: str):
     from apps.services.models import Service, ServiceRequirement
+    from apps.services.utils import build_requirements_template
 
     category, service = get_service_by_slug(slug)
     db_service = (
@@ -105,6 +106,11 @@ def service_detail_view(request, slug: str):
             "benefits": (service or {}).get("benefits", []),
         }
 
+    requirements_template = build_requirements_template(
+        title=service["title"],
+        requirements=service.get("requirements", []),
+        documents=service.get("documents", []),
+    )
     related = [s for s in category.get("services", []) if s["slug"] != slug][:3]
     return render(
         request,
@@ -112,6 +118,7 @@ def service_detail_view(request, slug: str):
         {
             "category": category,
             "service": service,
+            "requirements_template": requirements_template,
             "related_services": related,
         },
     )
