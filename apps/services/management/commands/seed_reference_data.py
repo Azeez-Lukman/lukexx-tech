@@ -106,8 +106,12 @@ class Command(BaseCommand):
                     if sync_catalog or (service.base_price is None and svc_data.get("base_price") is not None):
                         if svc_data.get("pricing_model"):
                             service.pricing_model = svc_data["pricing_model"]
-                        if svc_data.get("base_price") is not None:
-                            service.base_price = Decimal(str(svc_data["base_price"]))
+                        if "base_price" in svc_data:
+                            service.base_price = (
+                                Decimal(str(svc_data["base_price"]))
+                                if svc_data["base_price"] is not None
+                                else None
+                            )
                         if svc_data.get("currency"):
                             service.currency = svc_data["currency"]
                     if sync_catalog or (not service.expected_delivery_note and svc_data.get("delivery_note")):

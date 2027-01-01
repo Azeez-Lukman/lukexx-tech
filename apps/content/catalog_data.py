@@ -257,7 +257,8 @@ SERVICE_CATEGORIES = [
                 "title": "CAC Documentation & Status Reports",
                 "summary": "Assistance obtaining status reports, certified MEMART and core corporate records.",
                 "description": (
-                    "Helpful when preparing for banking, tenders, compliance checks or internal record-keeping."
+                    "Helpful when preparing for banking, tenders, compliance checks or internal record-keeping. "
+                    "A manual check is required first to confirm pricing, as overdue filings may attract default fees."
                 ),
                 "benefits": [
                     "Secure digital delivery inside your Client Portal",
@@ -274,11 +275,11 @@ SERVICE_CATEGORIES = [
                 "documents": [
                     "Authorisation letter or valid director ID (where required)",
                 ],
-                "pricing_model": "fixed",
-                "base_price": "19999.00",
+                "pricing_model": "consultation_first",
+                "base_price": None,
                 "currency": "NGN",
                 "delivery_note": "Approx. 2 working days",
-                "pricing_label": "₦19,999.00",
+                "pricing_label": "Consultation First",
             },
         ],
     },
