@@ -16,10 +16,7 @@ SERVICE_CATEGORIES = [
             "Establish your business name, company or NGO cleanly with practical "
             "guidance, documentation support and annual returns filing."
         ),
-        "notice": (
-            "Lukexx Technology operates as a business registration support provider "
-            "and is not the Corporate Affairs Commission (CAC)."
-        ),
+        "notice": None,
         "icon": "building",
         "services": [
             {
@@ -292,10 +289,7 @@ SERVICE_CATEGORIES = [
             "Practical assistance with enrolment guidance, data modification, detail corrections, "
             "slip retrieval and verification support following official procedures."
         ),
-        "notice": (
-            "All NIN services are handled within applicable official procedures. "
-            "Sensitive identity data receives strict access controls and is never publicly exposed."
-        ),
+        "notice": None,
         "icon": "id-card",
         "services": [
             {
@@ -390,11 +384,7 @@ SERVICE_CATEGORIES = [
             "Search, prepare and track trademark applications and renewals with clear "
             "guidance throughout the process."
         ),
-        "notice": (
-            "Trademark registration is handled through the relevant government authority, not CAC. "
-            "Lukexx Technology provides assistance and support rather than claiming to be the "
-            "registration authority or offering unqualified legal advice."
-        ),
+        "notice": None,
         "icon": "shield",
         "services": [
             {
