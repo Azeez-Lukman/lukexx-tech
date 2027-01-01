@@ -2,9 +2,231 @@
 {% block title %}Website Content — Lukexx Admin{% endblock %}
 {% block page_heading %}Website Content (CMS){% endblock %}
 {% block admin_content %}
-  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Pages &amp; Sections</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Homepage, About, Contact &amp; SEO metadata.</p></div>
-    <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">FAQs &amp; Announcements</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Draft, publish, edit, unpublish &amp; archive.</p></div>
-    <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Testimonials &amp; Blog</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Publish only genuine, approved content.</p></div>
+  <!-- Tabs -->
+  <div class="mb-6 flex flex-wrap gap-2 border-b border-[#E8E8E8] pb-3 dark:border-[#232730]">
+    {% for t in tabs %}
+      <a
+        href="{% url 'manage:content' %}?tab={{ t.key }}"
+        class="inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors {% if tab == t.key %}border-[#C6A15B] bg-[#C6A15B]/15 text-[#8A6A28] dark:border-[#D1AE6B] dark:text-[#D1AE6B]{% else %}border-[#E8E8E8] bg-white text-[#4B505A] hover:border-[#C6A15B]/50 hover:text-[#17191E] dark:border-[#232730] dark:bg-[#12151C] dark:text-[#C4C6CB] dark:hover:text-white{% endif %}"
+      >
+        <i data-lucide="{{ t.icon }}" class="h-3.5 w-3.5" aria-hidden="true"></i>
+        {{ t.label }}
+        <span class="rounded-full bg-[#F1F2F4] px-1.5 py-0.5 text-[10px] font-semibold text-[#5B606B] dark:bg-[#232730] dark:text-[#9CA0A8]">{{ t.count }}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Left: Editor form -->
+    <div class="lg:col-span-5">
+      <form method="post" class="card-surface space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="entity" value="{{ tab }}">
+        <input type="hidden" name="action" value="save">
+        {% if editing_item %}
+          <input type="hidden" name="item_id" value="{{ editing_item.id }}">
+        {% endif %}
+
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">
+            {% if editing_item %}Edit{% else %}New{% endif %}
+            {% if tab == 'faqs' %}FAQ{% elif tab == 'pages' %}Page{% elif tab == 'announcements' %}Announcement{% elif tab == 'testimonials' %}Testimonial{% else %}Blog Post{% endif %}
+          </h2>
+          {% if editing_item %}
+            <a href="{% url 'manage:content' %}?tab={{ tab }}" class="text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">Cancel edit</a>
+          {% endif %}
+        </div>
+
+        {% if tab == 'faqs' %}
+          <div>
+            <label for="id_question" class="form-label">Question *</label>
+            <input id="id_question" name="question" type="text" required value="{{ editing_item.question|default:'' }}" class="form-input" placeholder="e.g. How long does CAC registration take?">
+          </div>
+          <div>
+            <label for="id_answer" class="form-label">Answer *</label>
+            <textarea id="id_answer" name="answer" rows="4" required class="form-input" placeholder="Clear, practical answer...">{{ editing_item.answer|default:'' }}</textarea>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="id_order" class="form-label">Display Order</label>
+              <input id="id_order" name="display_order" type="number" min="0" value="{{ editing_item.display_order|default:0 }}" class="form-input">
+            </div>
+            <div>
+              <label for="id_status" class="form-label">Status</label>
+              <select id="id_status" name="status" class="form-input">
+                {% for val, label in status_choices %}
+                  <option value="{{ val }}" {% if editing_item.status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+        {% elif tab == 'pages' %}
+          <div>
+            <label for="id_title" class="form-label">Page Title *</label>
+            <input id="id_title" name="title" type="text" required value="{{ editing_item.title|default:'' }}" class="form-input" placeholder="e.g. About Lukexx Technology">
+          </div>
+          <div>
+            <label for="id_slug" class="form-label">URL Slug (auto-generated if blank)</label>
+            <input id="id_slug" name="slug" type="text" value="{{ editing_item.slug|default:'' }}" class="form-input font-mono text-xs" placeholder="e.g. about">
+          </div>
+          <div>
+            <label for="id_body" class="form-label">Content Body</label>
+            <textarea id="id_body" name="body" rows="4" class="form-input" placeholder="Page content...">{{ editing_item.body|default:'' }}</textarea>
+          </div>
+          <div>
+            <label for="id_seo_title" class="form-label">SEO Title</label>
+            <input id="id_seo_title" name="seo_title" type="text" value="{{ editing_item.seo_title|default:'' }}" class="form-input">
+          </div>
+          <div>
+            <label for="id_seo_desc" class="form-label">SEO Description</label>
+            <textarea id="id_seo_desc" name="seo_description" rows="2" class="form-input">{{ editing_item.seo_description|default:'' }}</textarea>
+          </div>
+          <div>
+            <label for="id_status" class="form-label">Status</label>
+            <select id="id_status" name="status" class="form-input">
+              {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if editing_item.status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+        {% elif tab == 'announcements' %}
+          <div>
+            <label for="id_title" class="form-label">Title *</label>
+            <input id="id_title" name="title" type="text" required value="{{ editing_item.title|default:'' }}" class="form-input" placeholder="e.g. Office Holiday Schedule">
+          </div>
+          <div>
+            <label for="id_body" class="form-label">Message *</label>
+            <textarea id="id_body" name="body" rows="4" required class="form-input" placeholder="Announcement details...">{{ editing_item.body|default:'' }}</textarea>
+          </div>
+          <div>
+            <label for="id_status" class="form-label">Status</label>
+            <select id="id_status" name="status" class="form-input">
+              {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if editing_item.status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+        {% elif tab == 'testimonials' %}
+          <div class="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-200">
+            Publish only genuine testimonials with explicit client approval.
+          </div>
+          <div>
+            <label for="id_author" class="form-label">Client Name *</label>
+            <input id="id_author" name="author_name" type="text" required value="{{ editing_item.author_name|default:'' }}" class="form-input">
+          </div>
+          <div>
+            <label for="id_biz" class="form-label">Business Name (optional)</label>
+            <input id="id_biz" name="business_name" type="text" value="{{ editing_item.business_name|default:'' }}" class="form-input">
+          </div>
+          <div>
+            <label for="id_quote" class="form-label">Quote *</label>
+            <textarea id="id_quote" name="quote" rows="4" required class="form-input">{{ editing_item.quote|default:'' }}</textarea>
+          </div>
+          <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-[#4B505A] dark:text-[#C4C6CB]">
+            <input type="checkbox" name="is_approved" value="1" {% if editing_item.is_approved %}checked{% endif %} class="h-4 w-4 rounded border-[#D4D6DC] text-[#C6A15B] focus:ring-[#C6A15B]">
+            Client approved publication
+          </label>
+          <div>
+            <label for="id_status" class="form-label">Status</label>
+            <select id="id_status" name="status" class="form-input">
+              {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if editing_item.status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+        {% elif tab == 'blog' %}
+          <div>
+            <label for="id_title" class="form-label">Post Title *</label>
+            <input id="id_title" name="title" type="text" required value="{{ editing_item.title|default:'' }}" class="form-input">
+          </div>
+          <div>
+            <label for="id_slug" class="form-label">URL Slug (auto-generated if blank)</label>
+            <input id="id_slug" name="slug" type="text" value="{{ editing_item.slug|default:'' }}" class="form-input font-mono text-xs">
+          </div>
+          <div>
+            <label for="id_excerpt" class="form-label">Short Excerpt</label>
+            <input id="id_excerpt" name="excerpt" type="text" value="{{ editing_item.excerpt|default:'' }}" class="form-input">
+          </div>
+          <div>
+            <label for="id_body" class="form-label">Article Body *</label>
+            <textarea id="id_body" name="body" rows="5" required class="form-input">{{ editing_item.body|default:'' }}</textarea>
+          </div>
+          <div>
+            <label for="id_seo_title" class="form-label">SEO Title</label>
+            <input id="id_seo_title" name="seo_title" type="text" value="{{ editing_item.seo_title|default:'' }}" class="form-input">
+          </div>
+          <div>
+            <label for="id_seo_desc" class="form-label">SEO Description</label>
+            <textarea id="id_seo_desc" name="seo_description" rows="2" class="form-input">{{ editing_item.seo_description|default:'' }}</textarea>
+          </div>
+          <div>
+            <label for="id_status" class="form-label">Status</label>
+            <select id="id_status" name="status" class="form-input">
+              {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if editing_item.status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+
+        <button type="submit" class="btn-primary w-full justify-center" data-loading-text="Saving...">
+          {% if editing_item %}Save Changes{% else %}Create Item{% endif %}
+        </button>
+      </form>
+    </div>
+
+    <!-- Right: Existing records list -->
+    <div class="lg:col-span-7">
+      <div class="card-surface divide-y divide-[#E8E8E8] p-0 dark:divide-[#232730]">
+        {% for entry in items %}
+          <div class="flex flex-col justify-between gap-3 px-5 py-4 sm:flex-row sm:items-start">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                {% include "components/status_badge.html" with label=entry.obj.get_status_display tone=entry.tone %}
+                {% if tab == 'testimonials' and entry.obj.is_approved %}
+                  <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">Approved</span>
+                {% endif %}
+                {% if tab == 'faqs' %}
+                  <span class="text-[11px] text-[#7C828D]">Order: {{ entry.obj.display_order }}</span>
+                {% elif tab == 'pages' or tab == 'blog' %}
+                  <span class="font-mono text-[11px] text-[#7C828D]">/{{ entry.obj.slug }}</span>
+                {% endif %}
+              </div>
+              <p class="mt-1.5 text-sm font-semibold text-[#17191E] dark:text-white">
+                {% if tab == 'faqs' %}{{ entry.obj.question }}{% elif tab == 'testimonials' %}{{ entry.obj.author_name }}{% if entry.obj.business_name %} · {{ entry.obj.business_name }}{% endif %}{% else %}{{ entry.obj.title }}{% endif %}
+              </p>
+              <p class="mt-1 line-clamp-2 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+                {% if tab == 'faqs' %}{{ entry.obj.answer }}{% elif tab == 'testimonials' %}{{ entry.obj.quote }}{% elif tab == 'blog' %}{{ entry.obj.excerpt|default:entry.obj.body }}{% else %}{{ entry.obj.body }}{% endif %}
+              </p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <a href="{% url 'manage:content' %}?tab={{ tab }}&edit={{ entry.obj.id }}" class="inline-flex items-center gap-1 rounded-lg border border-[#E8E8E8] px-2.5 py-1.5 text-xs font-medium text-[#17191E] hover:border-[#C6A15B] dark:border-[#232730] dark:text-white">
+                <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                Edit
+              </a>
+              <form method="post" onsubmit="return confirm('Delete this item?');">
+                {% csrf_token %}
+                <input type="hidden" name="entity" value="{{ tab }}">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="item_id" value="{{ entry.obj.id }}">
+                <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900/50 dark:text-red-300 dark:hover:bg-red-950/30" aria-label="Delete item">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        {% empty %}
+          <div class="px-5 py-12 text-center">
+            <i data-lucide="layers" class="mx-auto h-8 w-8 text-[#9CA0A8]" aria-hidden="true"></i>
+            <p class="mt-3 text-sm font-medium text-[#17191E] dark:text-white">No items yet</p>
+            <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Use the form on the left to add your first entry.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
   </div>
 {% endblock %}

@@ -325,3 +325,172 @@ class LukexxIntegrationQATests(TestCase):
         self.assertTrue(self.client_b_user.email_verified)
         # Single-use: reusing the same code must fail
         self.assertIsNone(verify_email_code(email=self.client_b_user.email, code=code))
+
+    def test_admin_support_reply_workflow_and_internal_note_isolation(self):
+        from apps.support.models import SupportMessage, SupportTicket
+
+        ticket = SupportTicket.objects.create(
+            reference_number="SUP-QA-001",
+            client=self.client_a,
+            subject="Need help with my filing",
+            priority=SupportTicket.Priority.HIGH,
+            status=SupportTicket.Status.OPEN,
+        )
+
+        # Client must NOT access admin support routes
+        self.client.force_login(self.client_a_user)
+        resp = self.client.get(reverse("manage:support_detail", args=[ticket.reference_number]))
+        self.assertIn(resp.status_code, {302, 403})
+
+        # Staff views queue + detail
+        self.client.force_login(self.staff_user)
+        list_resp = self.client.get(reverse("manage:support") + "?status=open")
+        self.assertEqual(list_resp.status_code, 200)
+        self.assertContains(list_resp, "SUP-QA-001")
+
+        # Internal note MUST NOT notify client
+        before_notifs = Notification.objects.filter(recipient=self.client_a_user).count()
+        self.client.post(
+            reverse("manage:support_detail", args=[ticket.reference_number]),
+            {"action": "reply", "visibility": "internal", "body": "Internal review pending."},
+        )
+        self.assertEqual(SupportMessage.objects.filter(ticket=ticket, is_internal=True).count(), 1)
+        self.assertEqual(Notification.objects.filter(recipient=self.client_a_user).count(), before_notifs)
+
+        # Client-visible reply notifies client & transitions status to awaiting_client
+        self.client.post(
+            reverse("manage:support_detail", args=[ticket.reference_number]),
+            {
+                "action": "reply",
+                "visibility": "client",
+                "mark_awaiting": "1",
+                "body": "Please upload a clearer ID scan.",
+            },
+        )
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.status, SupportTicket.Status.AWAITING_CLIENT)
+        self.assertEqual(SupportMessage.objects.filter(ticket=ticket, is_internal=False).count(), 1)
+        self.assertEqual(Notification.objects.filter(recipient=self.client_a_user).count(), before_notifs + 1)
+
+        # Resolve ticket -> sets resolved_at
+        self.client.post(
+            reverse("manage:support_detail", args=[ticket.reference_number]),
+            {
+                "action": "update_ticket",
+                "status": SupportTicket.Status.RESOLVED,
+                "priority": SupportTicket.Priority.NORMAL,
+                "assigned_staff": str(self.staff_profile.id),
+            },
+        )
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.status, SupportTicket.Status.RESOLVED)
+        self.assertIsNotNone(ticket.resolved_at)
+        self.assertEqual(ticket.assigned_staff, self.staff_profile)
+        self.assertTrue(AuditLog.objects.filter(action="support_ticket.replied").exists())
+        self.assertTrue(AuditLog.objects.filter(action="support_ticket.internal_note").exists())
+        self.assertTrue(AuditLog.objects.filter(action="support_ticket.updated").exists())
+
+    def test_admin_cms_crud_and_testimonial_approval_guard(self):
+        from apps.content.models import FAQ, BlogPost, Page, PublishStatus, Testimonial
+
+        # Client must NOT access CMS
+        self.client.force_login(self.client_a_user)
+        resp = self.client.get(reverse("manage:content"))
+        self.assertIn(resp.status_code, {302, 403})
+
+        # Staff manages CMS
+        self.client.force_login(self.staff_user)
+
+        # Create & edit & delete FAQ
+        self.client.post(
+            reverse("manage:content") + "?tab=faqs",
+            {
+                "entity": "faqs",
+                "action": "save",
+                "question": "How fast is CAC registration?",
+                "answer": "Usually within 5-10 working days.",
+                "display_order": "1",
+                "status": PublishStatus.PUBLISHED,
+            },
+        )
+        faq = FAQ.objects.get(question="How fast is CAC registration?")
+        self.assertEqual(faq.status, PublishStatus.PUBLISHED)
+
+        self.client.post(
+            reverse("manage:content") + "?tab=faqs",
+            {
+                "entity": "faqs",
+                "action": "save",
+                "item_id": str(faq.id),
+                "question": "How fast is CAC registration?",
+                "answer": "Updated timeframe.",
+                "display_order": "2",
+                "status": PublishStatus.DRAFT,
+            },
+        )
+        faq.refresh_from_db()
+        self.assertEqual(faq.answer, "Updated timeframe.")
+        self.assertEqual(faq.status, PublishStatus.DRAFT)
+
+        self.client.post(
+            reverse("manage:content") + "?tab=faqs",
+            {"entity": "faqs", "action": "delete", "item_id": str(faq.id)},
+        )
+        self.assertFalse(FAQ.objects.filter(id=faq.id).exists())
+
+        # Create published Page (auto-slugify)
+        self.client.post(
+            reverse("manage:content") + "?tab=pages",
+            {
+                "entity": "pages",
+                "action": "save",
+                "title": "Service Standards",
+                "body": "Transparent delivery timelines.",
+                "status": PublishStatus.PUBLISHED,
+            },
+        )
+        page = Page.objects.get(slug="service-standards")
+        self.assertIsNotNone(page.published_at)
+
+        # Unapproved testimonial cannot be published
+        self.client.post(
+            reverse("manage:content") + "?tab=testimonials",
+            {
+                "entity": "testimonials",
+                "action": "save",
+                "author_name": "Unapproved User",
+                "quote": "Great service.",
+                "status": PublishStatus.PUBLISHED,
+            },
+        )
+        self.assertFalse(Testimonial.objects.filter(author_name="Unapproved User").exists())
+
+        # Approved testimonial publishes cleanly
+        self.client.post(
+            reverse("manage:content") + "?tab=testimonials",
+            {
+                "entity": "testimonials",
+                "action": "save",
+                "author_name": "Verified Client",
+                "business_name": "Alpha Ventures",
+                "quote": "Smooth process from start to finish.",
+                "is_approved": "1",
+                "status": PublishStatus.PUBLISHED,
+            },
+        )
+        self.assertTrue(Testimonial.objects.filter(author_name="Verified Client", is_approved=True).exists())
+
+        # Blog post create
+        self.client.post(
+            reverse("manage:content") + "?tab=blog",
+            {
+                "entity": "blog",
+                "action": "save",
+                "title": "Preparing for Annual Returns",
+                "body": "Key steps for Nigerian businesses.",
+                "status": PublishStatus.DRAFT,
+            },
+        )
+        self.assertTrue(BlogPost.objects.filter(slug="preparing-for-annual-returns").exists())
+        self.assertTrue(AuditLog.objects.filter(action="cms.faqs.saved").exists())
+        self.assertTrue(AuditLog.objects.filter(action="cms.pages.saved").exists())

@@ -1,0 +1,143 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Ticket {{ ticket.reference_number }} — Lukexx Admin{% endblock %}
+{% block page_heading %}Support Ticket{% endblock %}
+{% block admin_content %}
+  <div class="mb-4">
+    <a href="{% url 'manage:support' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5" aria-hidden="true"></i>
+      Back to Support Queue
+    </a>
+  </div>
+
+  <!-- Ticket header -->
+  <div class="card-surface flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ ticket.reference_number }}</span>
+        {% include "components/status_badge.html" with label=ticket.get_priority_display tone=priority_tone %}
+      </div>
+      <h1 class="mt-1.5 font-heading text-2xl font-bold text-[#17191E] dark:text-white">{{ ticket.subject }}</h1>
+      <p class="mt-1 text-sm text-[#4B505A] dark:text-[#C4C6CB]">
+        Client: {{ ticket.client.user.full_name }} ({{ ticket.client.user.email }})
+        {% if ticket.application %}
+          · Related Application:
+          <a href="{% url 'manage:application_process' ticket.application.reference_number %}" class="font-medium text-[#8A6A28] underline hover:text-[#C6A15B] dark:text-[#D1AE6B]">
+            {{ ticket.application.reference_number }}
+          </a>
+        {% endif %}
+      </p>
+      <p class="mt-1 text-xs text-[#7C828D]">
+        Opened {{ ticket.created_at|date:"d M Y, H:i" }} · Last updated {{ ticket.updated_at|date:"d M Y, H:i" }}
+        {% if ticket.resolved_at %} · Resolved {{ ticket.resolved_at|date:"d M Y, H:i" }}{% endif %}
+      </p>
+    </div>
+    {% include "components/status_badge.html" with label=ticket.get_status_display tone=tone %}
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-12">
+    <!-- Left: Conversation thread + reply form -->
+    <div class="space-y-6 lg:col-span-8">
+      <section class="card-surface space-y-4">
+        <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Conversation &amp; Internal Notes</h2>
+
+        <div class="space-y-3">
+          {% for msg in thread %}
+            <article class="rounded-xl border p-4 text-sm {% if msg.is_internal %}border-amber-200 bg-amber-50/70 dark:border-amber-900/50 dark:bg-amber-950/25{% elif msg.sender.role == 'client' %}border-[#E8E8E8] bg-white dark:border-[#232730] dark:bg-[#0B0D11]{% else %}border-[#C6A15B]/35 bg-[#C6A15B]/5 dark:border-[#D1AE6B]/30 dark:bg-[#D1AE6B]/10{% endif %}">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-[#17191E] dark:text-white">{{ msg.sender.full_name }}</span>
+                  {% if msg.is_internal %}
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-200/70 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                      <i data-lucide="lock" class="h-3 w-3" aria-hidden="true"></i>
+                      Internal Note (Hidden from client)
+                    </span>
+                  {% elif msg.sender.role == 'client' %}
+                    <span class="rounded-full bg-[#F1F2F4] px-2 py-0.5 text-[11px] font-medium text-[#4B505A] dark:bg-[#232730] dark:text-[#C4C6CB]">Client</span>
+                  {% else %}
+                    <span class="rounded-full bg-[#C6A15B]/20 px-2 py-0.5 text-[11px] font-semibold text-[#8A6A28] dark:text-[#D1AE6B]">Staff Reply</span>
+                  {% endif %}
+                </div>
+                <span class="text-[11px] text-[#7C828D]">{{ msg.created_at|date:"d M Y, H:i" }}</span>
+              </div>
+              <p class="mt-2 whitespace-pre-line text-[#363A43] dark:text-[#D4D6DC]">{{ msg.body }}</p>
+            </article>
+          {% empty %}
+            <p class="py-4 text-center text-xs text-[#5B606B] dark:text-[#9CA0A8]">No messages on this ticket yet.</p>
+          {% endfor %}
+        </div>
+
+        <form method="post" class="space-y-4 border-t border-[#E8E8E8] pt-5 dark:border-[#232730]">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="reply">
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="id_visibility" class="form-label text-xs">Response Type</label>
+              <select id="id_visibility" name="visibility" class="form-input">
+                <option value="client">Client Reply (sends notification &amp; email)</option>
+                <option value="internal">Internal Staff Note (never shown to client)</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-2">
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-[#4B505A] dark:text-[#C4C6CB]">
+                <input type="checkbox" name="mark_awaiting" value="1" checked class="h-4 w-4 rounded border-[#D4D6DC] text-[#C6A15B] focus:ring-[#C6A15B]">
+                Set status to "Awaiting Client" after replying
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label for="id_body" class="form-label text-xs">Message</label>
+            <textarea id="id_body" name="body" rows="4" required class="form-input" placeholder="Write a helpful reply to the client or an internal note for the team..."></textarea>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="btn-primary" data-loading-text="Sending...">
+              <i data-lucide="send" class="h-4 w-4" aria-hidden="true"></i>
+              Post Message
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Right: Manage ticket metadata -->
+    <aside class="lg:col-span-4">
+      <form method="post" class="card-surface space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_ticket">
+        <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Manage Ticket</h2>
+
+        <div>
+          <label for="id_status" class="form-label">Status</label>
+          <select id="id_status" name="status" class="form-input">
+            {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if ticket.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="id_priority" class="form-label">Priority</label>
+          <select id="id_priority" name="priority" class="form-input">
+            {% for val, label in priority_choices %}
+              <option value="{{ val }}" {% if ticket.priority == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="id_assigned_staff" class="form-label">Assigned Staff</label>
+          <select id="id_assigned_staff" name="assigned_staff" class="form-input">
+            <option value="">Unassigned</option>
+            {% for s in staff_list %}
+              <option value="{{ s.id }}" {% if ticket.assigned_staff_id == s.id %}selected{% endif %}>{{ s.user.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button type="submit" class="btn-charcoal w-full justify-center" data-loading-text="Saving...">Save Ticket Settings</button>
+      </form>
+    </aside>
+  </div>
+{% endblock %}

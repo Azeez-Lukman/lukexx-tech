@@ -2,15 +2,46 @@
 {% block title %}Support Queue — Lukexx Admin{% endblock %}
 {% block page_heading %}Support Queue{% endblock %}
 {% block admin_content %}
-  <div class="card-surface divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+  <!-- Status filter tabs -->
+  <div class="mb-5 flex flex-wrap gap-2">
+    {% for val, label in status_tabs %}
+      <a
+        href="{% url 'manage:support' %}{% if val != 'all' %}?status={{ val }}{% endif %}"
+        class="inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors {% if status_filter == val %}border-[#C6A15B] bg-[#C6A15B]/15 text-[#8A6A28] dark:border-[#D1AE6B] dark:text-[#D1AE6B]{% else %}border-[#E8E8E8] bg-white text-[#4B505A] hover:border-[#C6A15B]/50 hover:text-[#17191E] dark:border-[#232730] dark:bg-[#12151C] dark:text-[#C4C6CB] dark:hover:text-white{% endif %}"
+      >
+        {{ label }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="card-surface divide-y divide-[#E8E8E8] p-0 dark:divide-[#232730]">
     {% for t in tickets %}
-      <div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-        <div>
-          <p class="font-mono text-xs text-[#5B606B]">{{ t.ref }}</p>
-          <p class="text-sm font-semibold text-[#17191E] dark:text-white">{{ t.subject }}</p>
-          <p class="text-xs text-[#5B606B]">Updated {{ t.updated }}</p>
+      <a
+        href="{% url 'manage:support_detail' t.ref %}"
+        class="flex flex-col justify-between gap-3 px-5 py-4 transition-colors hover:bg-[#F7F7F8] dark:hover:bg-[#171B24] sm:flex-row sm:items-center"
+      >
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ t.ref }}</span>
+            {% include "components/status_badge.html" with label=t.priority tone=t.priority_tone %}
+          </div>
+          <p class="mt-1 truncate text-sm font-semibold text-[#17191E] dark:text-white">{{ t.subject }}</p>
+          <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+            {{ t.client_name }} ({{ t.client_email }}) · Staff: {{ t.assigned_staff }} · {{ t.message_count }} msg{{ t.message_count|pluralize }} · Updated {{ t.updated }}
+          </p>
         </div>
-        {% include "components/status_badge.html" with label=t.status tone=t.tone %}
+        <div class="flex shrink-0 items-center gap-3">
+          {% include "components/status_badge.html" with label=t.status tone=t.tone %}
+          <i data-lucide="chevron-right" class="h-4 w-4 text-[#9CA0A8]" aria-hidden="true"></i>
+        </div>
+      </a>
+    {% empty %}
+      <div class="px-5 py-12 text-center">
+        <i data-lucide="message-square-text" class="mx-auto h-8 w-8 text-[#9CA0A8]" aria-hidden="true"></i>
+        <p class="mt-3 text-sm font-medium text-[#17191E] dark:text-white">No support tickets found</p>
+        <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+          {% if status_filter != 'all' %}Try switching to "All" to see tickets in other statuses.{% else %}Client support requests will appear here as they are submitted.{% endif %}
+        </p>
       </div>
     {% endfor %}
   </div>

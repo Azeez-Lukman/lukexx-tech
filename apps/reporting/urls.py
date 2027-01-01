@@ -18,6 +18,7 @@ urlpatterns = [
     path("documents/<uuid:document_id>/review/", views.document_review_view, name="document_review"),
     path("tasks/", views.tasks_view, name="tasks"),
     path("support/", views.support_view, name="support"),
+    path("support/<str:ref>/", views.support_detail_view, name="support_detail"),
     path("content/", views.content_view, name="content"),
     path("reports/", views.reports_view, name="reports"),
     path("reports/export/<str:report_kind>/", views.export_report_csv, name="export_report"),

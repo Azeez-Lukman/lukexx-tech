@@ -1,21 +1,28 @@
 """Live database-backed Admin Dashboard views (strictly protected by @staff_required)."""
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import staff_required
 from apps.applications.models import ApplicationComment, ServiceApplication
 from apps.applications.services import transition_application_status
 from apps.appointments.models import Appointment
+from apps.audit.services import log_audit_event
 from apps.businesses.models import BusinessProfile
 from apps.clients.models import ClientProfile, StaffProfile
+from apps.content.models import FAQ, Announcement, BlogPost, Page, PublishStatus, Testimonial
 from apps.documents.models import Document
 from apps.documents.services import review_document
+from apps.notifications.services import notify_user
 from apps.payments.models import Invoice, Payment
 from apps.payments.services import verify_manual_payment
 from apps.services.models import ServiceCategory
-from apps.support.models import SupportTicket
+from apps.support.models import SupportMessage, SupportTicket
 
 from .services import export_rows_to_csv, get_admin_summary_metrics
 
@@ -267,22 +274,466 @@ def tasks_view(request):
 
 @staff_required()
 def support_view(request):
+    status_filter = (request.GET.get("status") or "all").strip()
+    valid_statuses = {val for val, _ in SupportTicket.Status.choices}
+
+    qs = SupportTicket.objects.select_related(
+        "client__user", "assigned_staff__user", "application"
+    ).annotate(message_count=Count("messages"))
+
+    if status_filter in valid_statuses:
+        qs = qs.filter(status=status_filter)
+    else:
+        status_filter = "all"
+
     tickets = [
         {
             "ref": t.reference_number,
             "subject": t.subject,
+            "client_name": t.client.user.full_name,
+            "client_email": t.client.user.email,
+            "priority": t.get_priority_display(),
+            "priority_tone": "danger" if t.priority == "urgent" else ("warning" if t.priority == "high" else "neutral"),
             "status": t.get_status_display(),
             "tone": _tone(t.status),
-            "updated": t.updated_at.strftime("%d %b %Y"),
+            "assigned_staff": t.assigned_staff.user.full_name if t.assigned_staff else "Unassigned",
+            "message_count": t.message_count,
+            "updated": t.updated_at.strftime("%d %b %Y, %H:%M"),
         }
-        for t in SupportTicket.objects.all()[:50]
+        for t in qs[:50]
     ]
-    return render(request, "admin_dashboard/support.html", {"tickets": tickets})
+
+    status_tabs = [("all", "All")] + list(SupportTicket.Status.choices)
+    return render(
+        request,
+        "admin_dashboard/support.html",
+        {
+            "tickets": tickets,
+            "status_filter": status_filter,
+            "status_tabs": status_tabs,
+        },
+    )
+
+
+@staff_required()
+def support_detail_view(request, ref: str):
+    ticket = get_object_or_404(
+        SupportTicket.objects.select_related(
+            "client__user", "application", "assigned_staff__user"
+        ),
+        reference_number=ref,
+    )
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "update_ticket":
+            new_status = (request.POST.get("status") or ticket.status).strip()
+            new_priority = (request.POST.get("priority") or ticket.priority).strip()
+            staff_id = request.POST.get("assigned_staff") or None
+
+            valid_statuses = {val for val, _ in SupportTicket.Status.choices}
+            valid_priorities = {val for val, _ in SupportTicket.Priority.choices}
+            if new_status not in valid_statuses or new_priority not in valid_priorities:
+                messages.error(request, "Invalid ticket status or priority selected.")
+                return redirect("manage:support_detail", ref=ticket.reference_number)
+
+            old_status = ticket.status
+            ticket.status = new_status
+            ticket.priority = new_priority
+            ticket.assigned_staff = StaffProfile.objects.filter(id=staff_id).first() if staff_id else None
+
+            if new_status in {SupportTicket.Status.RESOLVED, SupportTicket.Status.CLOSED}:
+                if not ticket.resolved_at:
+                    ticket.resolved_at = timezone.now()
+            else:
+                ticket.resolved_at = None
+
+            ticket.save()
+            log_audit_event(
+                action="support_ticket.updated",
+                entity_type="SupportTicket",
+                entity_id=ticket.id,
+                actor=request.user,
+                request=request,
+                metadata={
+                    "reference_number": ticket.reference_number,
+                    "from_status": old_status,
+                    "to_status": new_status,
+                    "priority": new_priority,
+                },
+            )
+            messages.success(request, f"Ticket {ticket.reference_number} updated.")
+            return redirect("manage:support_detail", ref=ticket.reference_number)
+
+        if action == "reply":
+            body = (request.POST.get("body") or "").strip()
+            visibility = (request.POST.get("visibility") or "client").strip()
+            is_internal = visibility == "internal"
+            mark_awaiting = request.POST.get("mark_awaiting") == "1"
+
+            if not body:
+                messages.error(request, "Please enter a message before posting.")
+                return redirect("manage:support_detail", ref=ticket.reference_number)
+
+            SupportMessage.objects.create(
+                ticket=ticket,
+                sender=request.user,
+                body=body,
+                is_internal=is_internal,
+            )
+
+            if not is_internal and mark_awaiting and ticket.status in {
+                SupportTicket.Status.OPEN,
+                SupportTicket.Status.IN_PROGRESS,
+            }:
+                ticket.status = SupportTicket.Status.AWAITING_CLIENT
+            ticket.save(update_fields=["status", "updated_at"])
+
+            if not is_internal:
+                notify_user(
+                    recipient=ticket.client.user,
+                    title=f"Support Reply: {ticket.reference_number}",
+                    message=(
+                        f"Hello {ticket.client.user.full_name or 'Client'},\n\n"
+                        f"Our team has replied to your support ticket '{ticket.subject}' ({ticket.reference_number}):\n\n"
+                        f"{body[:600]}\n\n"
+                        f"Log in to your Client Portal to view the full conversation."
+                    ),
+                    event_type="support_reply",
+                    link_url="/portal/support/",
+                    send_email=True,
+                )
+
+            log_audit_event(
+                action="support_ticket.internal_note" if is_internal else "support_ticket.replied",
+                entity_type="SupportTicket",
+                entity_id=ticket.id,
+                actor=request.user,
+                request=request,
+                metadata={"reference_number": ticket.reference_number, "is_internal": is_internal},
+            )
+            messages.success(
+                request,
+                "Internal staff note saved." if is_internal else "Reply sent to the client.",
+            )
+            return redirect("manage:support_detail", ref=ticket.reference_number)
+
+    thread = ticket.messages.select_related("sender")
+    return render(
+        request,
+        "admin_dashboard/support_detail.html",
+        {
+            "ticket": ticket,
+            "tone": _tone(ticket.status),
+            "priority_tone": "danger" if ticket.priority == "urgent" else ("warning" if ticket.priority == "high" else "neutral"),
+            "status_choices": SupportTicket.Status.choices,
+            "priority_choices": SupportTicket.Priority.choices,
+            "staff_list": StaffProfile.objects.select_related("user"),
+            "thread": thread,
+        },
+    )
+
+
+def _cms_status_tone(status: str) -> str:
+    if status == PublishStatus.PUBLISHED:
+        return "success"
+    if status == PublishStatus.DRAFT:
+        return "warning"
+    return "neutral"
 
 
 @staff_required()
 def content_view(request):
-    return render(request, "admin_dashboard/content.html")
+    valid_tabs = {"faqs", "pages", "announcements", "testimonials", "blog"}
+    tab = (request.GET.get("tab") or "faqs").strip()
+    if tab not in valid_tabs:
+        tab = "faqs"
+
+    edit_id = (request.GET.get("edit") or "").strip() or None
+    valid_statuses = {val for val, _ in PublishStatus.choices}
+
+    if request.method == "POST":
+        entity = (request.POST.get("entity") or tab).strip()
+        action = (request.POST.get("action") or "save").strip()
+        item_id = (request.POST.get("item_id") or "").strip() or None
+        redirect_url = f"{reverse('manage:content')}?tab={entity}"
+
+        if action == "delete" and item_id:
+            model_map = {
+                "faqs": FAQ,
+                "pages": Page,
+                "announcements": Announcement,
+                "testimonials": Testimonial,
+                "blog": BlogPost,
+            }
+            model_cls = model_map.get(entity)
+            if model_cls:
+                obj = get_object_or_404(model_cls, id=item_id)
+                obj.delete()
+                log_audit_event(
+                    action=f"cms.{entity}.deleted",
+                    entity_type=model_cls.__name__,
+                    entity_id=item_id,
+                    actor=request.user,
+                    request=request,
+                )
+                messages.success(request, "Item deleted.")
+            return redirect(redirect_url)
+
+        status_val = (request.POST.get("status") or PublishStatus.DRAFT).strip()
+        if status_val not in valid_statuses:
+            status_val = PublishStatus.DRAFT
+
+        if entity == "faqs":
+            question = (request.POST.get("question") or "").strip()
+            answer = (request.POST.get("answer") or "").strip()
+            try:
+                display_order = max(0, int(request.POST.get("display_order") or 0))
+            except ValueError:
+                display_order = 0
+            if not question or not answer:
+                messages.error(request, "Question and answer are required.")
+                return redirect(redirect_url)
+            if item_id:
+                obj = get_object_or_404(FAQ, id=item_id)
+                obj.question = question
+                obj.answer = answer
+                obj.display_order = display_order
+                obj.status = status_val
+                obj.save()
+                messages.success(request, "FAQ updated.")
+            else:
+                obj = FAQ.objects.create(
+                    question=question,
+                    answer=answer,
+                    display_order=display_order,
+                    status=status_val,
+                )
+                messages.success(request, "FAQ created.")
+            log_audit_event(
+                action="cms.faqs.saved",
+                entity_type="FAQ",
+                entity_id=obj.id,
+                actor=request.user,
+                request=request,
+                metadata={"status": obj.status},
+            )
+            return redirect(redirect_url)
+
+        if entity == "pages":
+            title = (request.POST.get("title") or "").strip()
+            slug = slugify((request.POST.get("slug") or title).strip())
+            body = (request.POST.get("body") or "").strip()
+            seo_title = (request.POST.get("seo_title") or "").strip()
+            seo_description = (request.POST.get("seo_description") or "").strip()
+            if not title or not slug:
+                messages.error(request, "Page title and slug are required.")
+                return redirect(redirect_url)
+            if Page.objects.filter(slug=slug).exclude(id=item_id).exists():
+                messages.error(request, f"A page with slug '{slug}' already exists.")
+                return redirect(redirect_url)
+            if item_id:
+                obj = get_object_or_404(Page, id=item_id)
+                obj.title = title
+                obj.slug = slug
+                obj.body = body
+                obj.seo_title = seo_title
+                obj.seo_description = seo_description
+                obj.status = status_val
+                obj.updated_by = request.user
+                if status_val == PublishStatus.PUBLISHED and not obj.published_at:
+                    obj.published_at = timezone.now()
+                obj.save()
+                messages.success(request, f"Page '{obj.title}' updated.")
+            else:
+                obj = Page.objects.create(
+                    title=title,
+                    slug=slug,
+                    body=body,
+                    seo_title=seo_title,
+                    seo_description=seo_description,
+                    status=status_val,
+                    updated_by=request.user,
+                    published_at=timezone.now() if status_val == PublishStatus.PUBLISHED else None,
+                )
+                messages.success(request, f"Page '{obj.title}' created.")
+            log_audit_event(
+                action="cms.pages.saved",
+                entity_type="Page",
+                entity_id=obj.id,
+                actor=request.user,
+                request=request,
+                metadata={"slug": obj.slug, "status": obj.status},
+            )
+            return redirect(redirect_url)
+
+        if entity == "announcements":
+            title = (request.POST.get("title") or "").strip()
+            body = (request.POST.get("body") or "").strip()
+            if not title or not body:
+                messages.error(request, "Announcement title and body are required.")
+                return redirect(redirect_url)
+            if item_id:
+                obj = get_object_or_404(Announcement, id=item_id)
+                obj.title = title
+                obj.body = body
+                obj.status = status_val
+                if status_val == PublishStatus.PUBLISHED and not obj.published_at:
+                    obj.published_at = timezone.now()
+                obj.save()
+                messages.success(request, "Announcement updated.")
+            else:
+                obj = Announcement.objects.create(
+                    title=title,
+                    body=body,
+                    status=status_val,
+                    published_at=timezone.now() if status_val == PublishStatus.PUBLISHED else None,
+                )
+                messages.success(request, "Announcement created.")
+            log_audit_event(
+                action="cms.announcements.saved",
+                entity_type="Announcement",
+                entity_id=obj.id,
+                actor=request.user,
+                request=request,
+                metadata={"status": obj.status},
+            )
+            return redirect(redirect_url)
+
+        if entity == "testimonials":
+            author_name = (request.POST.get("author_name") or "").strip()
+            business_name = (request.POST.get("business_name") or "").strip()
+            quote = (request.POST.get("quote") or "").strip()
+            is_approved = request.POST.get("is_approved") == "1"
+            if not author_name or not quote:
+                messages.error(request, "Author name and quote are required.")
+                return redirect(redirect_url)
+            if status_val == PublishStatus.PUBLISHED and not is_approved:
+                messages.error(request, "Testimonials must be marked as approved before publishing.")
+                return redirect(redirect_url)
+            if item_id:
+                obj = get_object_or_404(Testimonial, id=item_id)
+                obj.author_name = author_name
+                obj.business_name = business_name
+                obj.quote = quote
+                obj.is_approved = is_approved
+                obj.status = status_val
+                obj.save()
+                messages.success(request, "Testimonial updated.")
+            else:
+                obj = Testimonial.objects.create(
+                    author_name=author_name,
+                    business_name=business_name,
+                    quote=quote,
+                    is_approved=is_approved,
+                    status=status_val,
+                )
+                messages.success(request, "Testimonial added.")
+            log_audit_event(
+                action="cms.testimonials.saved",
+                entity_type="Testimonial",
+                entity_id=obj.id,
+                actor=request.user,
+                request=request,
+                metadata={"is_approved": obj.is_approved, "status": obj.status},
+            )
+            return redirect(redirect_url)
+
+        if entity == "blog":
+            title = (request.POST.get("title") or "").strip()
+            slug = slugify((request.POST.get("slug") or title).strip())
+            excerpt = (request.POST.get("excerpt") or "").strip()
+            body = (request.POST.get("body") or "").strip()
+            seo_title = (request.POST.get("seo_title") or "").strip()
+            seo_description = (request.POST.get("seo_description") or "").strip()
+            if not title or not slug or not body:
+                messages.error(request, "Title, slug and body are required.")
+                return redirect(redirect_url)
+            if BlogPost.objects.filter(slug=slug).exclude(id=item_id).exists():
+                messages.error(request, f"A blog post with slug '{slug}' already exists.")
+                return redirect(redirect_url)
+            if item_id:
+                obj = get_object_or_404(BlogPost, id=item_id)
+                obj.title = title
+                obj.slug = slug
+                obj.excerpt = excerpt
+                obj.body = body
+                obj.seo_title = seo_title
+                obj.seo_description = seo_description
+                obj.status = status_val
+                if status_val == PublishStatus.PUBLISHED and not obj.published_at:
+                    obj.published_at = timezone.now()
+                obj.save()
+                messages.success(request, f"Post '{obj.title}' updated.")
+            else:
+                obj = BlogPost.objects.create(
+                    title=title,
+                    slug=slug,
+                    excerpt=excerpt,
+                    body=body,
+                    author=request.user,
+                    seo_title=seo_title,
+                    seo_description=seo_description,
+                    status=status_val,
+                    published_at=timezone.now() if status_val == PublishStatus.PUBLISHED else None,
+                )
+                messages.success(request, f"Post '{obj.title}' created.")
+            log_audit_event(
+                action="cms.blog.saved",
+                entity_type="BlogPost",
+                entity_id=obj.id,
+                actor=request.user,
+                request=request,
+                metadata={"slug": obj.slug, "status": obj.status},
+            )
+            return redirect(redirect_url)
+
+        return redirect("manage:content")
+
+    model_map = {
+        "faqs": FAQ,
+        "pages": Page,
+        "announcements": Announcement,
+        "testimonials": Testimonial,
+        "blog": BlogPost,
+    }
+    editing_item = None
+    if edit_id:
+        editing_item = model_map[tab].objects.filter(id=edit_id).first()
+
+    items_qs = model_map[tab].objects.all()
+    items = []
+    for obj in items_qs:
+        items.append({"obj": obj, "tone": _cms_status_tone(obj.status)})
+
+    counts = {
+        "faqs": FAQ.objects.count(),
+        "pages": Page.objects.count(),
+        "announcements": Announcement.objects.count(),
+        "testimonials": Testimonial.objects.count(),
+        "blog": BlogPost.objects.count(),
+    }
+
+    tabs = [
+        {"key": "faqs", "label": "FAQs", "icon": "help-circle", "count": counts["faqs"]},
+        {"key": "pages", "label": "Pages", "icon": "file-text", "count": counts["pages"]},
+        {"key": "announcements", "label": "Announcements", "icon": "megaphone", "count": counts["announcements"]},
+        {"key": "testimonials", "label": "Testimonials", "icon": "quote", "count": counts["testimonials"]},
+        {"key": "blog", "label": "Blog Posts", "icon": "book-open", "count": counts["blog"]},
+    ]
+
+    return render(
+        request,
+        "admin_dashboard/content.html",
+        {
+            "tab": tab,
+            "tabs": tabs,
+            "items": items,
+            "editing_item": editing_item,
+            "status_choices": PublishStatus.choices,
+        },
+    )
 
 
 @staff_required()
