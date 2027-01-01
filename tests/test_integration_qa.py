@@ -865,10 +865,10 @@ class LukexxIntegrationQATests(TestCase):
         self.assertEqual(submit_resp.status_code, 302)
         self.assertIn("/portal/applications/LKX-", submit_resp["Location"])
 
-        # Signed-in public service page renders inline 1-step form with file upload
+        # Signed-in public service page renders inline 1-step form with per-document upload slots
         signed_pub = self.client.get(reverse("public:service_detail", args=[slug]))
         self.assertContains(signed_pub, 'id="service-apply-form"')
-        self.assertContains(signed_pub, 'name="documents"')
+        self.assertContains(signed_pub, 'name="doc_slot_1"')
 
         # Logged-out client logging in with ?next= returns directly to the service form
         self.client.logout()

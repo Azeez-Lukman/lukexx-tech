@@ -268,8 +268,28 @@ def new_application_view(request):
                     actor=request.user,
                     request=request,
                 )
-                # Attach optional uploaded supporting documents
+                # Attach uploaded supporting documents (supports labeled per-slot uploads + multi-file fallback)
                 uploaded_count = 0
+                for field_name, uploaded in request.FILES.items():
+                    if field_name.startswith("doc_slot_"):
+                        slot_idx = field_name.replace("doc_slot_", "")
+                        label = (request.POST.get(f"doc_label_{slot_idx}") or uploaded.name).strip()
+                        try:
+                            validate_uploaded_file(uploaded)
+                            Document.objects.create(
+                                client=client,
+                                application=app_obj,
+                                title=label[:255],
+                                file=uploaded,
+                                original_filename=uploaded.name,
+                                file_size=uploaded.size,
+                                content_type=getattr(uploaded, "content_type", ""),
+                                uploaded_by=request.user,
+                            )
+                            uploaded_count += 1
+                        except ValidationError as file_exc:
+                            messages.warning(request, f"Skipped '{uploaded.name}': {' '.join(file_exc.messages)}")
+
                 for uploaded in request.FILES.getlist("documents"):
                     try:
                         validate_uploaded_file(uploaded)
