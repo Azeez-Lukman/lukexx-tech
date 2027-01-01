@@ -915,13 +915,13 @@ class LukexxIntegrationQATests(TestCase):
         payment = Payment.objects.filter(client=self.client_a).order_by("-created_at").first()
         self.assertEqual(payment.status, Payment.Status.PENDING_VERIFICATION)
 
-        # Custom-quote service (NGO) skips invoice & redirects straight to application detail
-        ngo_resp = self.client.post(
+        # Custom-quote service (Post-Registration Changes) skips invoice & redirects to application detail
+        custom_resp = self.client.post(
             reverse("portal:new_application"),
-            {"service": "ngo-foundation-registration", "details": "Proposed Name 1: Hope Foundation"},
+            {"service": "post-registration-changes", "details": "Type of Change: Update registered address"},
         )
-        self.assertEqual(ngo_resp.status_code, 302)
-        self.assertIn("/portal/applications/LKX-", ngo_resp["Location"])
+        self.assertEqual(custom_resp.status_code, 302)
+        self.assertIn("/portal/applications/LKX-", custom_resp["Location"])
 
     def test_inline_service_page_submission_and_live_4_step_tracker(self):
         slug = "business-name-registration"
