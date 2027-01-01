@@ -1,0 +1,92 @@
+{% extends "admin_dashboard/admin_base.html" %}
+{% block title %}Two-Factor Authentication — Lukexx Admin{% endblock %}
+{% block page_heading %}Two-Factor Authentication (2FA){% endblock %}
+{% block admin_content %}
+  <div class="mb-4">
+    <a href="{% url 'manage:settings' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5" aria-hidden="true"></i>
+      Back to Settings
+    </a>
+  </div>
+
+  <div class="max-w-xl">
+    {% if device.is_confirmed %}
+      <div class="card-surface space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-heading text-lg font-semibold text-[#17191E] dark:text-white">Authenticator App Active</h2>
+            <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+              Enabled on {{ device.confirmed_at|date:"d M Y, H:i" }}. You will be prompted for a 6-digit code every time you sign in.
+            </p>
+          </div>
+          {% include "components/status_badge.html" with label="Enabled" tone="success" %}
+        </div>
+
+        <form method="post" class="space-y-4 border-t border-[#E8E8E8] pt-5 dark:border-[#232730]">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="disable">
+          <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">To disable 2FA, confirm your account password below.</p>
+          <div>
+            <label for="id_disable_pw" class="form-label text-xs">Current password</label>
+            <input id="id_disable_pw" name="password" type="password" required autocomplete="current-password" class="form-input" placeholder="Enter your password">
+          </div>
+          <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+            Disable Two-Factor Authentication
+          </button>
+        </form>
+      </div>
+    {% else %}
+      <div class="card-surface space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-heading text-lg font-semibold text-[#17191E] dark:text-white">Set Up Authenticator App</h2>
+            <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+              Add this account to Google Authenticator, Authy, 1Password, or Microsoft Authenticator using the setup key below.
+            </p>
+          </div>
+          {% include "components/status_badge.html" with label="Pending" tone="warning" %}
+        </div>
+
+        <div class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-4 dark:border-[#232730] dark:bg-[#0B0D11]">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-[#5B606B] dark:text-[#9CA0A8]">Manual Setup Key</p>
+          <p class="mt-1.5 select-all break-all font-mono text-base font-semibold tracking-wider text-[#17191E] dark:text-[#D1AE6B]">{{ device.secret }}</p>
+          <a href="{{ totp_uri }}" class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">
+            <i data-lucide="smartphone" class="h-3.5 w-3.5" aria-hidden="true"></i>
+            Open in Authenticator App
+          </a>
+        </div>
+
+        <form method="post" class="space-y-4">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="enable">
+          <div>
+            <label for="id_totp_confirm" class="form-label text-xs">Enter the 6-digit code from your app to activate</label>
+            <input
+              id="id_totp_confirm"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              required
+              class="form-input text-center font-mono text-xl tracking-[0.35em]"
+              placeholder="000000"
+            >
+          </div>
+          <button type="submit" class="btn-primary w-full justify-center" data-loading-text="Activating...">
+            Verify &amp; Enable 2FA
+          </button>
+        </form>
+
+        <form method="post" class="border-t border-[#E8E8E8] pt-3 text-right dark:border-[#232730]">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="regenerate">
+          <button type="submit" class="text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">
+            Generate a new setup key
+          </button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

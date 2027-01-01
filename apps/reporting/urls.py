@@ -23,4 +23,5 @@ urlpatterns = [
     path("reports/", views.reports_view, name="reports"),
     path("reports/export/<str:report_kind>/", views.export_report_csv, name="export_report"),
     path("settings/", views.settings_view, name="settings"),
+    path("settings/2fa/", views.two_factor_setup_view, name="two_factor_setup"),
 ]

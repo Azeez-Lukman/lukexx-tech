@@ -766,4 +766,88 @@ def export_report_csv(request, report_kind: str):
 
 @staff_required()
 def settings_view(request):
-    return render(request, "admin_dashboard/settings.html")
+    from apps.accounts.models import TOTPDevice
+
+    totp_device = TOTPDevice.objects.filter(user=request.user, is_confirmed=True).first()
+    return render(
+        request,
+        "admin_dashboard/settings.html",
+        {"totp_enabled": bool(totp_device), "totp_device": totp_device},
+    )
+
+
+@staff_required()
+def two_factor_setup_view(request):
+    from apps.accounts.models import TOTPDevice
+    from apps.accounts.totp import generate_totp_secret, get_totp_uri, verify_totp_code
+
+    device = TOTPDevice.objects.filter(user=request.user).first()
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "enable":
+            if not device or device.is_confirmed:
+                messages.error(request, "Start setup first to generate a secret key.")
+                return redirect("manage:two_factor_setup")
+            code = (request.POST.get("code") or "").strip()
+            is_valid, matched_step = verify_totp_code(device.secret, code)
+            if is_valid:
+                device.is_confirmed = True
+                device.confirmed_at = timezone.now()
+                device.last_used_timestep = matched_step
+                device.save(update_fields=["is_confirmed", "confirmed_at", "last_used_timestep"])
+                log_audit_event(
+                    action="account.2fa_enabled",
+                    entity_type="User",
+                    entity_id=str(request.user.id),
+                    actor=request.user,
+                    request=request,
+                )
+                messages.success(request, "Two-factor authentication is now enabled for your account.")
+            else:
+                messages.error(request, "Invalid 6-digit code. Check your authenticator app clock and try again.")
+            return redirect("manage:two_factor_setup")
+
+        if action == "disable":
+            password = request.POST.get("password") or ""
+            if not request.user.check_password(password):
+                messages.error(request, "Incorrect password. Two-factor authentication was not disabled.")
+                return redirect("manage:two_factor_setup")
+            if device:
+                device.delete()
+            log_audit_event(
+                action="account.2fa_disabled",
+                entity_type="User",
+                entity_id=str(request.user.id),
+                actor=request.user,
+                request=request,
+            )
+            messages.success(request, "Two-factor authentication has been disabled.")
+            return redirect("manage:two_factor_setup")
+
+        if action == "regenerate":
+            secret = generate_totp_secret()
+            if device:
+                device.secret = secret
+                device.is_confirmed = False
+                device.confirmed_at = None
+                device.last_used_timestep = None
+                device.save()
+            else:
+                device = TOTPDevice.objects.create(user=request.user, secret=secret, is_confirmed=False)
+            messages.info(request, "A new setup key has been generated. Enter a code to activate it.")
+            return redirect("manage:two_factor_setup")
+
+    if not device:
+        device = TOTPDevice.objects.create(
+            user=request.user,
+            secret=generate_totp_secret(),
+            is_confirmed=False,
+        )
+
+    totp_uri = get_totp_uri(device.secret, request.user.email) if not device.is_confirmed else ""
+    return render(
+        request,
+        "admin_dashboard/two_factor_setup.html",
+        {"device": device, "totp_uri": totp_uri},
+    )

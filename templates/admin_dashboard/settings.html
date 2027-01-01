@@ -2,7 +2,23 @@
 {% block title %}Settings — Lukexx Admin{% endblock %}
 {% block page_heading %}Settings &amp; Access Management{% endblock %}
 {% block admin_content %}
-  <div class="grid gap-4 md:grid-cols-3">
+  <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div class="card-surface flex flex-col justify-between gap-3">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Two-Factor Auth</h2>
+          {% if totp_enabled %}
+            {% include "components/status_badge.html" with label="Enabled" tone="success" %}
+          {% else %}
+            {% include "components/status_badge.html" with label="Off" tone="warning" %}
+          {% endif %}
+        </div>
+        <p class="mt-1.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Protect your staff/admin login with a 6-digit authenticator app code (TOTP).</p>
+      </div>
+      <a href="{% url 'manage:two_factor_setup' %}" class="btn-outline w-full justify-center text-xs">
+        {% if totp_enabled %}Manage 2FA{% else %}Set Up 2FA{% endif %}
+      </a>
+    </div>
     <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Staff &amp; Roles</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Manage staff accounts &amp; least-privilege permission bundles.</p></div>
     <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Audit Logs</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Immutable activity records for sensitive &amp; financial actions.</p></div>
     <div class="card-surface"><h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">System Configuration</h2><p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Bank transfer instructions, notifications &amp; retention rules.</p></div>

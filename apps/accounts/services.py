@@ -133,3 +133,62 @@ def get_post_login_redirect(user: User) -> str:
     if user.is_superuser or user.role in {User.Role.SUPER_ADMIN, User.Role.STAFF}:
         return reverse("manage:overview")
     return reverse("portal:overview")
+
+
+def issue_password_reset(user: User, request=None) -> str:
+    """Send a single-use, time-limited password reset email (HTML + plain-text)."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.template.loader import render_to_string
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    path = reverse("accounts:password_reset_confirm", args=[uidb64, token])
+    reset_url = request.build_absolute_uri(path) if request is not None else path
+
+    html_body = render_to_string(
+        "emails/password_reset.html",
+        {
+            "full_name": user.full_name,
+            "reset_url": reset_url,
+        },
+    )
+    notify_user(
+        recipient=user,
+        title="Reset your password",
+        message=(
+            f"Hello {user.full_name or 'there'},\n\n"
+            f"We received a request to reset the password for your Lukexx Technology account.\n\n"
+            f"Use this single-use link to choose a new password:\n{reset_url}\n\n"
+            "If you did not request this, you can safely ignore this email.\n\n"
+            "Lukexx Business and Technology Limited"
+        ),
+        html_message=html_body,
+        event_type="account_password_reset",
+        link_url=path,
+    )
+    log_audit_event(
+        action="account.password_reset_requested",
+        entity_type="User",
+        entity_id=str(user.id),
+        actor=user,
+        request=request,
+    )
+    return reset_url
+
+
+def get_user_from_reset_token(uidb64: str, token: str) -> User | None:
+    """Validate uidb64 + Django token and return the matching active user or None."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_str
+    from django.utils.http import urlsafe_base64_decode
+
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.filter(pk=uid, is_active=True).first()
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if user and default_token_generator.check_token(user, token):
+        return user
+    return None

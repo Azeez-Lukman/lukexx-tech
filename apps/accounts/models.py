@@ -86,3 +86,22 @@ class EmailVerificationCode(models.Model):
 
     def __str__(self) -> str:
         return f"VerificationCode({self.user.email})"
+
+
+class TOTPDevice(models.Model):
+    """RFC 6238 TOTP authenticator device for Admin / Staff two-factor auth."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="totp_device")
+    secret = models.CharField(max_length=64)
+    is_confirmed = models.BooleanField(default=False)
+    last_used_timestep = models.BigIntegerField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "accounts_totp_device"
+
+    def __str__(self) -> str:
+        state = "confirmed" if self.is_confirmed else "pending"
+        return f"TOTPDevice({self.user.email}, {state})"

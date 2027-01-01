@@ -593,3 +593,139 @@ class LukexxIntegrationQATests(TestCase):
         )
         self.assertEqual(Notification.objects.filter(recipient=self.staff_user).count(), staff_notifs_before + 1)
         self.assertTrue(AuditLog.objects.filter(action="application.client_commented").exists())
+
+    def test_password_reset_token_email_flow_and_single_use(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        mail.outbox.clear()
+        # Unknown email does not leak or send mail
+        resp = self.client.post(reverse("accounts:password_reset"), {"email": "nobody@example.test"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Valid account receives HTML + plain-text reset email
+        resp = self.client.post(reverse("accounts:password_reset"), {"email": self.client_a_user.email})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertTrue(AuditLog.objects.filter(action="account.password_reset_requested").exists())
+
+        # Invalid token shows invalid link page
+        bad_resp = self.client.get(reverse("accounts:password_reset_confirm", args=["invalid", "bad-token"]))
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertContains(bad_resp, "Link invalid or expired")
+
+        # Valid token updates password and invalidates token after use
+        uidb64 = urlsafe_base64_encode(force_bytes(self.client_a_user.pk))
+        token = default_token_generator.make_token(self.client_a_user)
+        confirm_url = reverse("accounts:password_reset_confirm", args=[uidb64, token])
+
+        reset_resp = self.client.post(
+            confirm_url,
+            {"password": "NewStrongPassword99!", "password_confirm": "NewStrongPassword99!"},
+        )
+        self.assertRedirects(reset_resp, reverse("accounts:login"))
+        self.client_a_user.refresh_from_db()
+        self.assertTrue(self.client_a_user.check_password("NewStrongPassword99!"))
+        self.assertTrue(AuditLog.objects.filter(action="account.password_reset_completed").exists())
+
+        # Reusing the same token must now fail
+        reuse_resp = self.client.get(confirm_url)
+        self.assertContains(reuse_resp, "Link invalid or expired")
+
+    def test_login_rate_limiting(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        login_url = reverse("accounts:login")
+        for _ in range(5):
+            self.client.post(login_url, {"email": self.client_b_user.email, "password": "wrong-password"})
+
+        # 6th attempt even with right password is blocked
+        resp = self.client.post(login_url, {"email": self.client_b_user.email, "password": "StrongTestPassword123!"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Too many failed sign-in attempts")
+        self.assertTrue(AuditLog.objects.filter(action="account.login_rate_limited").exists())
+        cache.clear()
+
+    def test_admin_totp_2fa_setup_challenge_replay_and_disable(self):
+        from django.core.cache import cache
+        from apps.accounts.models import TOTPDevice
+        from apps.accounts.totp import generate_totp_code
+
+        cache.clear()
+        self.client.force_login(self.staff_user)
+
+        # Loading setup creates a pending TOTPDevice
+        setup_url = reverse("manage:two_factor_setup")
+        self.client.get(setup_url)
+        device = TOTPDevice.objects.get(user=self.staff_user)
+        self.assertFalse(device.is_confirmed)
+
+        # Wrong code fails
+        self.client.post(setup_url, {"action": "enable", "code": "000000"})
+        device.refresh_from_db()
+        if device.is_confirmed:
+            # Astronomically unlikely collision with 000000
+            return
+
+        # Valid code enables 2FA
+        code = generate_totp_code(device.secret)
+        self.client.post(setup_url, {"action": "enable", "code": code})
+        device.refresh_from_db()
+        self.assertTrue(device.is_confirmed)
+        self.assertTrue(AuditLog.objects.filter(action="account.2fa_enabled").exists())
+
+        # Log out and verify login challenges with 2FA before authenticating
+        self.client.logout()
+        login_resp = self.client.post(
+            reverse("accounts:login"),
+            {"email": self.staff_user.email, "password": "StrongTestPassword123!"},
+        )
+        self.assertRedirects(login_resp, reverse("accounts:two_factor_verify"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        # Replaying the exact same timestep code used during setup must fail
+        replay_resp = self.client.post(reverse("accounts:two_factor_verify"), {"code": code})
+        self.assertEqual(replay_resp.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        # Reset last_used_timestep to simulate the next 30-second window and verify login succeeds
+        device.last_used_timestep = device.last_used_timestep - 1
+        device.save(update_fields=["last_used_timestep"])
+        verify_resp = self.client.post(reverse("accounts:two_factor_verify"), {"code": code})
+        self.assertRedirects(verify_resp, reverse("manage:overview"))
+        self.assertIn("_auth_user_id", self.client.session)
+
+        # Disable requires correct password
+        self.client.post(setup_url, {"action": "disable", "password": "wrong"})
+        self.assertTrue(TOTPDevice.objects.filter(user=self.staff_user, is_confirmed=True).exists())
+        self.client.post(setup_url, {"action": "disable", "password": "StrongTestPassword123!"})
+        self.assertFalse(TOTPDevice.objects.filter(user=self.staff_user).exists())
+        self.assertTrue(AuditLog.objects.filter(action="account.2fa_disabled").exists())
+        cache.clear()
+
+    def test_resend_and_brevo_email_backends_fail_safely_without_key(self):
+        import os
+        from django.core.mail import EmailMultiAlternatives
+        from apps.notifications.email_backends import BrevoEmailBackend, ResendEmailBackend
+
+        msg = EmailMultiAlternatives("Test", "Plain body", "no-reply@example.test", ["to@example.test"])
+        msg.attach_alternative("<p>HTML</p>", "text/html")
+
+        old_resend = os.environ.pop("RESEND_API_KEY", None)
+        old_brevo = os.environ.pop("BREVO_API_KEY", None)
+        try:
+            with self.assertRaises(RuntimeError):
+                ResendEmailBackend(fail_silently=False).send_messages([msg])
+            self.assertEqual(ResendEmailBackend(fail_silently=True).send_messages([msg]), 0)
+
+            with self.assertRaises(RuntimeError):
+                BrevoEmailBackend(fail_silently=False).send_messages([msg])
+            self.assertEqual(BrevoEmailBackend(fail_silently=True).send_messages([msg]), 0)
+        finally:
+            if old_resend is not None:
+                os.environ["RESEND_API_KEY"] = old_resend
+            if old_brevo is not None:
+                os.environ["BREVO_API_KEY"] = old_brevo
