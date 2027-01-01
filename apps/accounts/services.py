@@ -26,6 +26,8 @@ def generate_verification_token(user: User) -> str:
 
 def issue_verification_code(user: User) -> str:
     """Create and email a fresh single-use 6-digit verification code (15 min expiry)."""
+    from django.template.loader import render_to_string
+
     # Invalidate prior unused codes for this user
     EmailVerificationCode.objects.filter(user=user, is_used=False).update(is_used=True)
     code = f"{secrets.randbelow(1_000_000):06d}"
@@ -34,15 +36,25 @@ def issue_verification_code(user: User) -> str:
         code=code,
         expires_at=timezone.now() + timedelta(minutes=_CODE_EXPIRY_MINUTES),
     )
+    html_body = render_to_string(
+        "emails/verification_code.html",
+        {
+            "full_name": user.full_name,
+            "code": code,
+            "expiry_minutes": _CODE_EXPIRY_MINUTES,
+        },
+    )
     notify_user(
         recipient=user,
-        title="Your Lukexx verification code",
+        title="Your verification code",
         message=(
             f"Hello {user.full_name},\n\n"
             f"Your 6-digit email verification code is: {code}\n\n"
             f"This code expires in {_CODE_EXPIRY_MINUTES} minutes. "
-            "If you did not create this account, please ignore this message."
+            "If you did not create this account, please ignore this message.\n\n"
+            "Lukexx Business and Technology Limited"
         ),
+        html_message=html_body,
         event_type="account_verification_code",
         link_url=reverse("accounts:verify_email"),
     )

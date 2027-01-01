@@ -1,11 +1,12 @@
 """Centralised notification & email dispatch service.
 
+Supports clean plain-text + optional HTML multipart emails (better deliverability).
 Email failures are logged in EmailDeliveryRecord and NEVER roll back a core
 business transaction.
 """
 import logging
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.utils import timezone
 
 from .models import EmailDeliveryRecord, Notification
@@ -22,6 +23,7 @@ def notify_user(
     link_url: str = "",
     event_key: str = "",
     send_email: bool = True,
+    html_message: str | None = None,
 ) -> Notification:
     """Create an in-platform notification (idempotent when event_key is supplied) and optionally email."""
     if event_key:
@@ -46,13 +48,15 @@ def notify_user(
             attempts=1,
         )
         try:
-            send_mail(
-                subject=f"[Lukexx Technology] {title}",
-                message=message,
+            email = EmailMultiAlternatives(
+                subject=f"{title} — Lukexx Technology",
+                body=message,
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[recipient.email],
-                fail_silently=False,
+                to=[recipient.email],
             )
+            if html_message:
+                email.attach_alternative(html_message, "text/html")
+            email.send(fail_silently=False)
             record.status = EmailDeliveryRecord.Status.SENT
             record.sent_at = timezone.now()
             record.save(update_fields=["status", "sent_at"])
