@@ -344,18 +344,23 @@
     }
   });
 
-  // Prevent accidental double submission on POST forms
+  // Prevent accidental double submission on POST forms (skip if validation called preventDefault)
   document.addEventListener('submit', function (e) {
     const form = e.target;
     if (form.dataset.noLoading === 'true') return;
+    if (e.defaultPrevented) return;
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn && !submitBtn.disabled) {
-      submitBtn.disabled = true;
-      const loadingText = submitBtn.dataset.loadingText;
-      if (loadingText) {
-        submitBtn.dataset.originalText = submitBtn.textContent.trim();
-        submitBtn.textContent = loadingText;
-      }
+      // Wait one tick so inline form submit validators on child elements finish first
+      setTimeout(function () {
+        if (e.defaultPrevented) return;
+        submitBtn.disabled = true;
+        const loadingText = submitBtn.dataset.loadingText;
+        if (loadingText) {
+          submitBtn.dataset.originalHtml = submitBtn.innerHTML;
+          submitBtn.textContent = loadingText;
+        }
+      }, 0);
     }
   });
 })();
