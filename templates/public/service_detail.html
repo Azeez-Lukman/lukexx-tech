@@ -457,6 +457,10 @@
             blankTemplate = norm(sub.template);
             if (errBox) errBox.classList.add("hidden");
             renderDocSlots(sub.documents || []);
+
+            // Smoothly take the user straight to the Requirements field ready to type
+            box.scrollIntoView({ behavior: "smooth", block: "center" });
+            box.focus({ preventScroll: true });
           });
         });
       }
