@@ -8,4 +8,6 @@ SECRET_KEY = os.environ.get(
 )
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+)
