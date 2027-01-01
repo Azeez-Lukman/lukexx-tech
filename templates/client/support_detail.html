@@ -1,0 +1,80 @@
+{% extends "client/portal_base.html" %}
+
+{% block title %}Ticket {{ ticket.reference_number }} — Lukexx Technology{% endblock %}
+{% block page_heading %}Support Ticket{% endblock %}
+
+{% block portal_content %}
+  <div class="mb-4">
+    <a href="{% url 'portal:support' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5" aria-hidden="true"></i>
+      Back to Support Centre
+    </a>
+  </div>
+
+  <!-- Ticket header -->
+  <div class="card-surface flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ ticket.reference_number }}</span>
+        {% include "components/status_badge.html" with label=ticket.get_priority_display tone=priority_tone %}
+      </div>
+      <h1 class="mt-1.5 font-heading text-2xl font-bold text-[#17191E] dark:text-white">{{ ticket.subject }}</h1>
+      <p class="mt-1 text-xs text-[#7C828D]">
+        Opened {{ ticket.created_at|date:"d M Y, H:i" }} · Last updated {{ ticket.updated_at|date:"d M Y, H:i" }}
+        {% if ticket.application %}
+          · Related Application:
+          <a href="{% url 'portal:application_detail' ticket.application.reference_number %}" class="font-medium text-[#8A6A28] underline hover:text-[#C6A15B] dark:text-[#D1AE6B]">
+            {{ ticket.application.reference_number }}
+          </a>
+        {% endif %}
+      </p>
+    </div>
+    {% include "components/status_badge.html" with label=ticket.get_status_display tone=tone %}
+  </div>
+
+  <!-- Conversation thread -->
+  <section class="card-surface mt-6 space-y-4">
+    <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Conversation</h2>
+
+    <div class="space-y-3">
+      {% for msg in thread %}
+        <article class="rounded-xl border p-4 text-sm {% if msg.sender_id == request.user.id %}border-[#E8E8E8] bg-white dark:border-[#232730] dark:bg-[#0B0D11]{% else %}border-[#C6A15B]/35 bg-[#C6A15B]/5 dark:border-[#D1AE6B]/30 dark:bg-[#D1AE6B]/10{% endif %}">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-[#17191E] dark:text-white">
+                {% if msg.sender_id == request.user.id %}You{% else %}{{ msg.sender.full_name|default:"Lukexx Support" }}{% endif %}
+              </span>
+              {% if msg.sender_id != request.user.id %}
+                <span class="rounded-full bg-[#C6A15B]/20 px-2 py-0.5 text-[11px] font-semibold text-[#8A6A28] dark:text-[#D1AE6B]">Lukexx Team</span>
+              {% endif %}
+            </div>
+            <span class="text-[11px] text-[#7C828D]">{{ msg.created_at|date:"d M Y, H:i" }}</span>
+          </div>
+          <p class="mt-2 whitespace-pre-line text-[#363A43] dark:text-[#D4D6DC]">{{ msg.body }}</p>
+        </article>
+      {% empty %}
+        <p class="py-4 text-center text-xs text-[#5B606B] dark:text-[#9CA0A8]">No messages on this ticket yet. Send a message below to start the conversation.</p>
+      {% endfor %}
+    </div>
+
+    {% if ticket.status != "closed" %}
+      <form method="post" class="space-y-3 border-t border-[#E8E8E8] pt-5 dark:border-[#232730]">
+        {% csrf_token %}
+        <div>
+          <label for="id_reply_body" class="form-label text-xs">Reply to this ticket</label>
+          <textarea id="id_reply_body" name="body" rows="4" required class="form-input" placeholder="Share additional details or respond to our team..."></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="btn-primary" data-loading-text="Sending...">
+            <i data-lucide="send" class="h-4 w-4" aria-hidden="true"></i>
+            Send Reply
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <div class="border-t border-[#E8E8E8] pt-4 text-xs text-[#5B606B] dark:border-[#232730] dark:text-[#9CA0A8]">
+        This ticket is closed. If you need further assistance, please open a new support request.
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

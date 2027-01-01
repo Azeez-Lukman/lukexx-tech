@@ -401,7 +401,7 @@ def support_detail_view(request, ref: str):
                         f"Log in to your Client Portal to view the full conversation."
                     ),
                     event_type="support_reply",
-                    link_url="/portal/support/",
+                    link_url=f"/portal/support/{ticket.reference_number}/",
                     send_email=True,
                 )
 

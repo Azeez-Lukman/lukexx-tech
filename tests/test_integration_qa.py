@@ -494,3 +494,102 @@ class LukexxIntegrationQATests(TestCase):
         self.assertTrue(BlogPost.objects.filter(slug="preparing-for-annual-returns").exists())
         self.assertTrue(AuditLog.objects.filter(action="cms.faqs.saved").exists())
         self.assertTrue(AuditLog.objects.filter(action="cms.pages.saved").exists())
+
+    def test_client_support_thread_isolation_and_reply(self):
+        from apps.support.models import SupportMessage, SupportTicket
+
+        ticket = SupportTicket.objects.create(
+            reference_number="SUP-CLIENT-001",
+            client=self.client_a,
+            assigned_staff=self.staff_profile,
+            subject="Question about annual returns",
+            status=SupportTicket.Status.AWAITING_CLIENT,
+        )
+        SupportMessage.objects.create(
+            ticket=ticket,
+            sender=self.staff_user,
+            body="SUPER_SECRET_INTERNAL_NOTE_XYZ",
+            is_internal=True,
+        )
+        SupportMessage.objects.create(
+            ticket=ticket,
+            sender=self.staff_user,
+            body="Please confirm your filing year.",
+            is_internal=False,
+        )
+
+        # Client B cannot access Client A's ticket
+        self.client.force_login(self.client_b_user)
+        resp_b = self.client.get(reverse("portal:support_detail", args=[ticket.reference_number]))
+        self.assertEqual(resp_b.status_code, 404)
+
+        # Client A sees public reply and NEVER sees internal note
+        self.client.force_login(self.client_a_user)
+        resp_a = self.client.get(reverse("portal:support_detail", args=[ticket.reference_number]))
+        self.assertEqual(resp_a.status_code, 200)
+        self.assertContains(resp_a, "Please confirm your filing year.")
+        self.assertNotContains(resp_a, "SUPER_SECRET_INTERNAL_NOTE_XYZ")
+
+        # Client A replies -> ticket reopens to open & assigned staff is notified
+        staff_notifs_before = Notification.objects.filter(recipient=self.staff_user).count()
+        self.client.post(
+            reverse("portal:support_detail", args=[ticket.reference_number]),
+            {"body": "It is for the 2025 filing year."},
+        )
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.status, SupportTicket.Status.OPEN)
+        self.assertEqual(Notification.objects.filter(recipient=self.staff_user).count(), staff_notifs_before + 1)
+        self.assertTrue(AuditLog.objects.filter(action="support_ticket.client_replied").exists())
+
+    def test_client_application_comment_thread_and_internal_isolation(self):
+        from apps.applications.models import ApplicationComment
+
+        app = submit_application(
+            client=self.client_a,
+            service=self.service,
+            business=self.biz_a,
+            request_summary="Initial incorporation filing.",
+        )
+        app.assigned_staff = self.staff_profile
+        app.save(update_fields=["assigned_staff", "updated_at"])
+
+        ApplicationComment.objects.create(
+            application=app,
+            author=self.staff_user,
+            body="HIDDEN_APP_INTERNAL_NOTE_999",
+            is_internal=True,
+        )
+        ApplicationComment.objects.create(
+            application=app,
+            author=self.staff_user,
+            body="We are reviewing your proposed names.",
+            is_internal=False,
+        )
+
+        # Client B cannot view Client A's application
+        self.client.force_login(self.client_b_user)
+        resp_b = self.client.get(reverse("portal:application_detail", args=[app.reference_number]))
+        self.assertEqual(resp_b.status_code, 404)
+
+        # Client A sees public update, never internal note
+        self.client.force_login(self.client_a_user)
+        resp_a = self.client.get(reverse("portal:application_detail", args=[app.reference_number]))
+        self.assertEqual(resp_a.status_code, 200)
+        self.assertContains(resp_a, "We are reviewing your proposed names.")
+        self.assertNotContains(resp_a, "HIDDEN_APP_INTERNAL_NOTE_999")
+
+        # Client A posts comment -> saved as public, assigned staff notified
+        staff_notifs_before = Notification.objects.filter(recipient=self.staff_user).count()
+        self.client.post(
+            reverse("portal:application_detail", args=[app.reference_number]),
+            {"body": "Thanks, I added a second name option."},
+        )
+        self.assertTrue(
+            ApplicationComment.objects.filter(
+                application=app,
+                author=self.client_a_user,
+                is_internal=False,
+            ).exists()
+        )
+        self.assertEqual(Notification.objects.filter(recipient=self.staff_user).count(), staff_notifs_before + 1)
+        self.assertTrue(AuditLog.objects.filter(action="application.client_commented").exists())

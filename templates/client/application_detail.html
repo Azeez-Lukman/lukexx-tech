@@ -5,7 +5,10 @@
 
 {% block portal_content %}
   <div class="mb-4">
-    <a href="{% url 'portal:applications' %}" class="text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">&larr; Back to My Services</a>
+    <a href="{% url 'portal:applications' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">
+      <i data-lucide="arrow-left" class="h-3.5 w-3.5" aria-hidden="true"></i>
+      Back to My Services
+    </a>
   </div>
 
   <div class="card-surface flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -17,41 +20,82 @@
     {% include "components/status_badge.html" with label=app.status tone=app.tone %}
   </div>
 
-  {% if app.client_action %}
-    <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/25">
-      <p class="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">Action Needed</p>
-      <p class="mt-1 text-sm text-[#17191E] dark:text-white">{{ app.client_action }}</p>
-      <a href="{% url 'portal:documents' %}" class="btn-charcoal mt-3 text-xs">Go to Documents</a>
-    </div>
-  {% endif %}
-
   <!-- Grouped Detail Sections (no extra route per status) -->
   <div class="mt-6 grid gap-6 lg:grid-cols-12">
     <div class="space-y-6 lg:col-span-8">
+      {% if app.summary %}
+        <section class="card-surface">
+          <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Request Summary</h2>
+          <p class="mt-2 whitespace-pre-line text-sm text-[#4B505A] dark:text-[#C4C6CB]">{{ app.summary }}</p>
+        </section>
+      {% endif %}
+
       <section class="card-surface">
         <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Status Timeline</h2>
         <ol class="mt-4 space-y-3 text-sm">
-          <li class="flex items-start gap-3">
-            <span class="mt-1.5 h-2 w-2 rounded-full bg-[#C6A15B]"></span>
-            <div><p class="font-medium text-[#17191E] dark:text-white">{{ app.status }}</p><p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">Last updated {{ app.updated }}</p></div>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="mt-1.5 h-2 w-2 rounded-full bg-[#D4D6DC] dark:bg-[#3A3F4B]"></span>
-            <div><p class="font-medium text-[#4B505A] dark:text-[#C4C6CB]">Under Review</p><p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">Staff reviewed initial submission</p></div>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="mt-1.5 h-2 w-2 rounded-full bg-[#D4D6DC] dark:bg-[#3A3F4B]"></span>
-            <div><p class="font-medium text-[#4B505A] dark:text-[#C4C6CB]">Submitted</p><p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">Application reference created</p></div>
-          </li>
+          {% for h in history %}
+            <li class="flex items-start gap-3">
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if forloop.first %}bg-[#C6A15B]{% else %}bg-[#D4D6DC] dark:bg-[#3A3F4B]{% endif %}"></span>
+              <div>
+                <p class="font-medium text-[#17191E] dark:text-white">{{ h.to_status|title }}</p>
+                {% if h.reason %}<p class="text-xs text-[#4B505A] dark:text-[#C4C6CB]">{{ h.reason }}</p>{% endif %}
+                <p class="text-[11px] text-[#7C828D]">{{ h.created_at|date:"d M Y, H:i" }}</p>
+              </div>
+            </li>
+          {% empty %}
+            <li class="flex items-start gap-3">
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#C6A15B]"></span>
+              <div>
+                <p class="font-medium text-[#17191E] dark:text-white">{{ app.status }}</p>
+                <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">Last updated {{ app.updated }}</p>
+              </div>
+            </li>
+          {% endfor %}
         </ol>
       </section>
 
-      <section class="card-surface">
-        <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Client-Visible Updates</h2>
-        <p class="mt-2 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Internal staff notes are never displayed here.</p>
-        <div class="mt-4 rounded-lg border border-[#E8E8E8] bg-[#F7F7F8] p-4 text-sm text-[#4B505A] dark:border-[#232730] dark:bg-[#0B0D11] dark:text-[#C4C6CB]">
-          Preview message: Your request has been received and assigned for review.
+      <section class="card-surface space-y-4">
+        <div>
+          <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Updates &amp; Messages</h2>
+          <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Communicate directly with your assigned team. Internal staff notes are never displayed here.</p>
         </div>
+
+        <div class="space-y-3">
+          {% for c in client_comments %}
+            <article class="rounded-xl border p-4 text-sm {% if c.author_id == request.user.id %}border-[#E8E8E8] bg-white dark:border-[#232730] dark:bg-[#0B0D11]{% else %}border-[#C6A15B]/35 bg-[#C6A15B]/5 dark:border-[#D1AE6B]/30 dark:bg-[#D1AE6B]/10{% endif %}">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-[#17191E] dark:text-white">
+                    {% if c.author_id == request.user.id %}You{% else %}{{ c.author.full_name|default:"Lukexx Team" }}{% endif %}
+                  </span>
+                  {% if c.author_id != request.user.id %}
+                    <span class="rounded-full bg-[#C6A15B]/20 px-2 py-0.5 text-[11px] font-semibold text-[#8A6A28] dark:text-[#D1AE6B]">Lukexx Team</span>
+                  {% endif %}
+                </div>
+                <span class="text-[11px] text-[#7C828D]">{{ c.created_at|date:"d M Y, H:i" }}</span>
+              </div>
+              <p class="mt-2 whitespace-pre-line text-[#363A43] dark:text-[#D4D6DC]">{{ c.body }}</p>
+            </article>
+          {% empty %}
+            <div class="rounded-lg border border-[#E8E8E8] bg-[#F7F7F8] p-4 text-xs text-[#5B606B] dark:border-[#232730] dark:bg-[#0B0D11] dark:text-[#9CA0A8]">
+              No messages yet. Post a question or update below anytime.
+            </div>
+          {% endfor %}
+        </div>
+
+        <form method="post" class="space-y-3 border-t border-[#E8E8E8] pt-4 dark:border-[#232730]">
+          {% csrf_token %}
+          <div>
+            <label for="id_app_comment" class="form-label text-xs">Send a message</label>
+            <textarea id="id_app_comment" name="body" rows="3" required class="form-input" placeholder="Ask a question or share an update about this application..."></textarea>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="btn-primary text-xs" data-loading-text="Sending...">
+              <i data-lucide="send" class="h-3.5 w-3.5" aria-hidden="true"></i>
+              Post Message
+            </button>
+          </div>
+        </form>
       </section>
     </div>
 

@@ -16,6 +16,7 @@ urlpatterns = [
     path("documents/", views.documents_view, name="documents"),
     path("appointments/", views.appointments_view, name="appointments"),
     path("support/", views.support_view, name="support"),
+    path("support/<str:ref>/", views.support_detail_view, name="support_detail"),
     path("notifications/", views.notifications_view, name="notifications"),
     path("profile/", views.profile_view, name="profile"),
 ]

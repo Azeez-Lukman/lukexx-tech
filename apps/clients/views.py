@@ -8,16 +8,18 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import client_required
-from apps.applications.models import ServiceApplication
+from apps.applications.models import ApplicationComment, ServiceApplication
 from apps.applications.services import submit_application
 from apps.appointments.models import Appointment, AppointmentType
+from apps.audit.services import log_audit_event
 from apps.businesses.models import BusinessProfile
 from apps.documents.models import Document
 from apps.documents.services import validate_uploaded_file
 from apps.notifications.models import Notification
+from apps.notifications.services import notify_user
 from apps.payments.models import Invoice, Payment
 from apps.services.models import Service, ServiceCategory
-from apps.support.models import SupportTicket
+from apps.support.models import SupportMessage, SupportTicket
 
 from .models import ClientProfile
 
@@ -138,6 +140,45 @@ def application_detail_view(request, ref: str):
         client=client,
         reference_number=ref,
     )
+
+    if request.method == "POST":
+        body = (request.POST.get("body") or "").strip()
+        if not body:
+            messages.error(request, "Please enter a message before posting.")
+            return redirect("portal:application_detail", ref=app_obj.reference_number)
+
+        ApplicationComment.objects.create(
+            application=app_obj,
+            author=request.user,
+            body=body,
+            is_internal=False,
+        )
+        app_obj.save(update_fields=["updated_at"])
+
+        if app_obj.assigned_staff and app_obj.assigned_staff.user_id:
+            notify_user(
+                recipient=app_obj.assigned_staff.user,
+                title=f"Client Update: {app_obj.reference_number}",
+                message=(
+                    f"{request.user.full_name or request.user.email} posted a message on "
+                    f"application {app_obj.reference_number} ({app_obj.service.name}):\n\n{body[:600]}"
+                ),
+                event_type="application_client_comment",
+                link_url=f"/manage/applications/{app_obj.reference_number}/",
+                send_email=True,
+            )
+
+        log_audit_event(
+            action="application.client_commented",
+            entity_type="ServiceApplication",
+            entity_id=app_obj.id,
+            actor=request.user,
+            request=request,
+            metadata={"reference_number": app_obj.reference_number},
+        )
+        messages.success(request, "Your message has been posted to this application.")
+        return redirect("portal:application_detail", ref=app_obj.reference_number)
+
     history = app_obj.status_history.filter(client_visible=True)
     # CRITICAL: Never expose internal staff comments to clients
     client_comments = app_obj.comments.filter(is_internal=False).select_related("author")
@@ -382,7 +423,7 @@ def appointments_view(request):
 
 @client_required
 def support_view(request):
-    from apps.support.models import SupportMessage
+    from django.db.models import Count, Q
 
     client = _get_client_profile(request.user)
     if request.method == "POST":
@@ -402,7 +443,7 @@ def support_view(request):
             if message_body:
                 SupportMessage.objects.create(ticket=ticket, sender=request.user, body=message_body, is_internal=False)
             messages.success(request, f"Support request created ({ref}).")
-            return redirect("portal:support")
+            return redirect("portal:support_detail", ref=ref)
 
     tickets = [
         {
@@ -410,11 +451,78 @@ def support_view(request):
             "subject": t.subject,
             "status": t.get_status_display(),
             "tone": _status_tone(t.status),
+            "message_count": t.public_message_count,
             "updated": t.updated_at.strftime("%d %b %Y"),
         }
-        for t in SupportTicket.objects.filter(client=client)
+        for t in SupportTicket.objects.filter(client=client).annotate(
+            public_message_count=Count("messages", filter=Q(messages__is_internal=False))
+        )
     ]
     return render(request, "client/support.html", {"tickets": tickets})
+
+
+@client_required
+def support_detail_view(request, ref: str):
+    client = _get_client_profile(request.user)
+    ticket = get_object_or_404(
+        SupportTicket.objects.select_related("application", "assigned_staff__user"),
+        client=client,
+        reference_number=ref,
+    )
+
+    if request.method == "POST":
+        body = (request.POST.get("body") or "").strip()
+        if not body:
+            messages.error(request, "Please enter a message before sending.")
+            return redirect("portal:support_detail", ref=ticket.reference_number)
+
+        SupportMessage.objects.create(
+            ticket=ticket,
+            sender=request.user,
+            body=body,
+            is_internal=False,
+        )
+        # Re-open ticket if we were waiting on the client
+        if ticket.status == SupportTicket.Status.AWAITING_CLIENT:
+            ticket.status = SupportTicket.Status.OPEN
+        ticket.save(update_fields=["status", "updated_at"])
+
+        if ticket.assigned_staff and ticket.assigned_staff.user_id:
+            notify_user(
+                recipient=ticket.assigned_staff.user,
+                title=f"Client Reply: {ticket.reference_number}",
+                message=(
+                    f"{request.user.full_name or request.user.email} replied to support ticket "
+                    f"'{ticket.subject}' ({ticket.reference_number}):\n\n{body[:600]}"
+                ),
+                event_type="support_client_reply",
+                link_url=f"/manage/support/{ticket.reference_number}/",
+                send_email=True,
+            )
+
+        log_audit_event(
+            action="support_ticket.client_replied",
+            entity_type="SupportTicket",
+            entity_id=ticket.id,
+            actor=request.user,
+            request=request,
+            metadata={"reference_number": ticket.reference_number},
+        )
+        messages.success(request, "Your reply has been sent.")
+        return redirect("portal:support_detail", ref=ticket.reference_number)
+
+    # CRITICAL: Never expose internal staff notes to clients
+    thread = ticket.messages.filter(is_internal=False).select_related("sender")
+    return render(
+        request,
+        "client/support_detail.html",
+        {
+            "ticket": ticket,
+            "tone": _status_tone(ticket.status),
+            "priority_tone": "danger" if ticket.priority == "urgent" else ("warning" if ticket.priority == "high" else "neutral"),
+            "thread": thread,
+        },
+    )
 
 
 @client_required
