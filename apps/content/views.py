@@ -223,6 +223,12 @@ def service_detail_view(request, slug: str):
         and getattr(settings, "BANK_ACCOUNT_NUMBER", "")
     )
 
+    step_labels = (category or {}).get("step_labels") or [
+        "Fill & Submit",
+        "We Review",
+        "We Process",
+        "Delivery",
+    ]
     related = [s for s in category.get("services", []) if s["slug"] != slug][:3]
     return render(
         request,
@@ -234,6 +240,7 @@ def service_detail_view(request, slug: str):
             "sub_services": sub_services,
             "selected_sub_slug": selected_sub["slug"] if selected_sub else "",
             "sub_services_json": json.dumps(sub_services),
+            "step_labels": step_labels,
             "user_businesses": user_businesses,
             "active_app": active_app,
             "active_app_tone": _status_tone(active_app.status) if active_app else "neutral",

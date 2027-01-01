@@ -53,31 +53,43 @@
               <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold {% if step_states.s1 == 'done' %}bg-emerald-600 text-white{% elif step_states.s1 == 'active' %}bg-[#C6A15B] text-[#17191E]{% else %}border border-[#D4D6DC] text-[#5B606B] dark:border-[#3A3F4B] dark:text-[#9CA0A8]{% endif %}">
                 {% if step_states.s1 == 'done' %}<i data-lucide="check" class="h-3.5 w-3.5" aria-hidden="true"></i>{% else %}1{% endif %}
               </span>
-              <span>Fill &amp; Submit</span>
+              <span>{{ step_labels.0 }}</span>
             </li>
             <li class="hidden h-px flex-1 {% if step_states.s1 == 'done' %}bg-emerald-500/60{% else %}bg-[#E8E8E8] dark:bg-[#2A2F3A]{% endif %} sm:block" aria-hidden="true"></li>
             <li class="flex items-center gap-2 {% if step_states.s2 == 'done' %}font-semibold text-emerald-700 dark:text-emerald-400{% elif step_states.s2 == 'active' %}font-semibold text-[#17191E] dark:text-white{% else %}font-medium text-[#5B606B] dark:text-[#9CA0A8]{% endif %}">
               <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold {% if step_states.s2 == 'done' %}bg-emerald-600 text-white{% elif step_states.s2 == 'active' %}bg-[#C6A15B] text-[#17191E]{% else %}border border-[#D4D6DC] text-[#5B606B] dark:border-[#3A3F4B] dark:text-[#9CA0A8]{% endif %}">
                 {% if step_states.s2 == 'done' %}<i data-lucide="check" class="h-3.5 w-3.5" aria-hidden="true"></i>{% else %}2{% endif %}
               </span>
-              <span>We Review</span>
+              <span>{{ step_labels.1 }}</span>
             </li>
             <li class="hidden h-px flex-1 {% if step_states.s2 == 'done' %}bg-emerald-500/60{% else %}bg-[#E8E8E8] dark:bg-[#2A2F3A]{% endif %} sm:block" aria-hidden="true"></li>
             <li class="flex items-center gap-2 {% if step_states.s3 == 'done' %}font-semibold text-emerald-700 dark:text-emerald-400{% elif step_states.s3 == 'active' %}font-semibold text-[#17191E] dark:text-white{% else %}font-medium text-[#5B606B] dark:text-[#9CA0A8]{% endif %}">
               <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold {% if step_states.s3 == 'done' %}bg-emerald-600 text-white{% elif step_states.s3 == 'active' %}bg-[#C6A15B] text-[#17191E]{% else %}border border-[#D4D6DC] text-[#5B606B] dark:border-[#3A3F4B] dark:text-[#9CA0A8]{% endif %}">
                 {% if step_states.s3 == 'done' %}<i data-lucide="check" class="h-3.5 w-3.5" aria-hidden="true"></i>{% else %}3{% endif %}
               </span>
-              <span>We Process</span>
+              <span>{{ step_labels.2 }}</span>
             </li>
             <li class="hidden h-px flex-1 {% if step_states.s3 == 'done' %}bg-emerald-500/60{% else %}bg-[#E8E8E8] dark:bg-[#2A2F3A]{% endif %} sm:block" aria-hidden="true"></li>
             <li class="flex items-center gap-2 {% if step_states.s4 == 'done' %}font-semibold text-emerald-700 dark:text-emerald-400{% elif step_states.s4 == 'active' %}font-semibold text-[#17191E] dark:text-white{% else %}font-medium text-[#5B606B] dark:text-[#9CA0A8]{% endif %}">
               <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold {% if step_states.s4 == 'done' %}bg-emerald-600 text-white{% elif step_states.s4 == 'active' %}bg-[#C6A15B] text-[#17191E]{% else %}border border-[#D4D6DC] text-[#5B606B] dark:border-[#3A3F4B] dark:text-[#9CA0A8]{% endif %}">
                 {% if step_states.s4 == 'done' %}<i data-lucide="check" class="h-3.5 w-3.5" aria-hidden="true"></i>{% else %}4{% endif %}
               </span>
-              <span>Delivery</span>
+              <span>{{ step_labels.3 }}</span>
             </li>
           </ol>
         </div>
+
+        {% if service.show_deliverables and service.benefits %}
+          <!-- Compact What's Included Deliverables Strip -->
+          <div class="flex flex-wrap gap-2">
+            {% for item in service.benefits %}
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-[#E8E8E8] bg-white px-3 py-1.5 text-xs font-medium text-[#17191E] dark:border-[#232730] dark:bg-[#12151B] dark:text-[#E8E8E8]">
+                <i data-lucide="check" class="h-3.5 w-3.5 text-[#8A6A28] dark:text-[#D1AE6B]" aria-hidden="true"></i>
+                {{ item }}
+              </span>
+            {% endfor %}
+          </div>
+        {% endif %}
 
         {% if active_app %}
           <!-- Inline Live Progress Tracker (keeps user right on this page) -->
