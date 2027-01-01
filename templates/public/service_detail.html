@@ -91,42 +91,6 @@
           </div>
         {% endif %}
 
-        {% if category.slug == 'website-digital' %}
-          <!-- Live Portfolio Showcase (real built platform only — zero fake client sites) -->
-          <article class="overflow-hidden rounded-2xl border border-[#E8E8E8] bg-white dark:border-[#232730] dark:bg-[#12151B]">
-            <div class="grid sm:grid-cols-12">
-              <div class="relative min-h-[160px] bg-[#0B0D11] sm:col-span-5">
-                <img src="{% static 'images/hero-bg.jpg' %}" alt="Lukexx Technology Digital Platform" class="h-full w-full object-cover object-center opacity-70">
-                <div class="absolute inset-0 bg-gradient-to-t from-[#0B0D11]/90 via-[#0B0D11]/40 to-transparent"></div>
-                <span class="absolute left-4 top-4 rounded-full bg-[#C6A15B] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#17191E]">Live Platform</span>
-                <p class="absolute bottom-4 left-4 right-4 font-heading text-sm font-bold text-white">Lukexx Technology</p>
-              </div>
-              <div class="flex flex-col justify-between p-5 sm:col-span-7 sm:p-6">
-                <div>
-                  <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A6A28] dark:text-[#D1AE6B]">Selected Work</p>
-                  <h2 class="mt-1 font-heading text-base font-semibold text-[#17191E] dark:text-white">Integrated Business Platform &amp; Client Portal</h2>
-                  <p class="mt-1.5 text-xs leading-relaxed text-[#5B606B] dark:text-[#9CA0A8]">
-                    Corporate website, self-service client portal, live 4-step tracking, invoicing, secure document uploads, TOTP 2FA and admin dashboard — built mobile-first.
-                  </p>
-                  <div class="mt-3 flex flex-wrap gap-1.5 text-[10px] font-medium text-[#4B505A] dark:text-[#C4C6CB]">
-                    <span class="rounded bg-[#F1F2F4] px-2 py-0.5 dark:bg-[#1E222B]">Django</span>
-                    <span class="rounded bg-[#F1F2F4] px-2 py-0.5 dark:bg-[#1E222B]">PostgreSQL</span>
-                    <span class="rounded bg-[#F1F2F4] px-2 py-0.5 dark:bg-[#1E222B]">Tailwind CSS</span>
-                    <span class="rounded bg-[#F1F2F4] px-2 py-0.5 dark:bg-[#1E222B]">Responsive</span>
-                  </div>
-                </div>
-                <div class="mt-4 flex flex-wrap items-center gap-4 text-xs">
-                  <a href="{% url 'public:home' %}" class="inline-flex items-center gap-1 font-semibold text-[#17191E] hover:text-[#8A6A28] dark:text-[#D1AE6B]">
-                    Explore Live Site
-                    <i data-lucide="arrow-up-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                  </a>
-                  <span class="text-[11px] text-[#7C828D]">More client builds added as approved.</span>
-                </div>
-              </div>
-            </div>
-          </article>
-        {% endif %}
-
         {% if active_app %}
           <!-- Inline Live Progress Tracker (keeps user right on this page) -->
           <div id="requirements-section" class="space-y-6">
