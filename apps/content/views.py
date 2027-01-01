@@ -62,7 +62,31 @@ def _format_public_price(db_service) -> tuple[str, bool]:
     return db_service.get_pricing_model_display(), False
 
 
+def _compute_step_states(status: str) -> dict[str, str]:
+    """Map ServiceApplication.Status to the 4-step connected tracker (done/active/pending)."""
+    if status in {"completed", "closed"}:
+        return {"s1": "done", "s2": "done", "s3": "done", "s4": "done"}
+    if status in {"in_progress", "awaiting_client_info", "on_hold"}:
+        return {"s1": "done", "s2": "done", "s3": "active", "s4": "pending"}
+    if status in {"under_review", "payment_pending", "submitted"}:
+        return {"s1": "done", "s2": "active", "s3": "pending", "s4": "pending"}
+    return {"s1": "active", "s2": "pending", "s3": "pending", "s4": "pending"}
+
+
+def _status_tone(status: str) -> str:
+    if status in {"completed", "paid", "confirmed", "approved", "resolved", "closed"}:
+        return "success"
+    if status in {"awaiting_client_info", "payment_pending", "pending_verification", "partially_paid", "on_hold"}:
+        return "warning"
+    if status in {"rejected", "failed", "cancelled"}:
+        return "danger"
+    if status in {"in_progress", "under_review", "open", "issued"}:
+        return "info"
+    return "neutral"
+
+
 def service_detail_view(request, slug: str):
+    from django.conf import settings
     from apps.services.models import Service, ServiceRequirement
     from apps.services.utils import build_requirements_template
 
@@ -111,10 +135,22 @@ def service_detail_view(request, slug: str):
         requirements=service.get("requirements", []),
         documents=service.get("documents", []),
     )
+
     user_businesses = []
-    if request.user.is_authenticated:
+    active_app = None
+    active_invoice = None
+    invoice_amount_display = ""
+    pending_payment = None
+    app_documents = []
+    app_comments = []
+    step_states = {"s1": "active", "s2": "pending", "s3": "pending", "s4": "pending"}
+    show_new_form = request.GET.get("new") == "1"
+
+    if request.user.is_authenticated and db_service:
+        from apps.applications.models import ServiceApplication
         from apps.businesses.models import BusinessProfile
         from apps.clients.models import ClientProfile
+        from apps.payments.models import Invoice, Payment
 
         profile = ClientProfile.objects.filter(user=request.user).first()
         if profile:
@@ -122,6 +158,36 @@ def service_detail_view(request, slug: str):
                 {"id": str(b.id), "name": b.business_name, "status": b.get_registration_status_display()}
                 for b in BusinessProfile.objects.filter(client=profile)
             ]
+            if not show_new_form:
+                active_app = (
+                    ServiceApplication.objects.filter(client=profile, service=db_service)
+                    .exclude(status__in=[ServiceApplication.Status.CANCELLED, ServiceApplication.Status.REJECTED])
+                    .order_by("-created_at")
+                    .first()
+                )
+                if active_app:
+                    step_states = _compute_step_states(active_app.status)
+                    active_invoice = Invoice.objects.filter(application=active_app).order_by("-created_at").first()
+                    if active_invoice:
+                        sym = "₦" if active_invoice.currency == "NGN" else f"{active_invoice.currency} "
+                        invoice_amount_display = f"{sym}{active_invoice.balance_due:,.2f}"
+                    pending_payment = (
+                        Payment.objects.filter(
+                            client=profile,
+                            status=Payment.Status.PENDING_VERIFICATION,
+                        )
+                        .order_by("-created_at")
+                        .first()
+                    )
+                    app_documents = list(active_app.documents.all())
+                    # CRITICAL: Never expose internal staff comments to clients
+                    app_comments = list(active_app.comments.filter(is_internal=False).select_related("author"))
+
+    bank_configured = bool(
+        getattr(settings, "BANK_NAME", "")
+        and getattr(settings, "BANK_ACCOUNT_NAME", "")
+        and getattr(settings, "BANK_ACCOUNT_NUMBER", "")
+    )
 
     related = [s for s in category.get("services", []) if s["slug"] != slug][:3]
     return render(
@@ -132,6 +198,19 @@ def service_detail_view(request, slug: str):
             "service": service,
             "requirements_template": requirements_template,
             "user_businesses": user_businesses,
+            "active_app": active_app,
+            "active_app_tone": _status_tone(active_app.status) if active_app else "neutral",
+            "active_invoice": active_invoice,
+            "active_invoice_tone": _status_tone(active_invoice.status) if active_invoice else "neutral",
+            "invoice_amount_display": invoice_amount_display,
+            "pending_payment": pending_payment,
+            "app_documents": app_documents,
+            "app_comments": app_comments,
+            "step_states": step_states,
+            "bank_configured": bank_configured,
+            "bank_name": getattr(settings, "BANK_NAME", ""),
+            "bank_account_name": getattr(settings, "BANK_ACCOUNT_NAME", ""),
+            "bank_account_number": getattr(settings, "BANK_ACCOUNT_NUMBER", ""),
             "related_services": related,
         },
     )

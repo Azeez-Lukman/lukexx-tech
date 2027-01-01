@@ -865,8 +865,10 @@ class LukexxIntegrationQATests(TestCase):
         self.assertEqual(submit_resp.status_code, 302)
         self.assertIn("/portal/payments/pay/INV-", submit_resp["Location"])
 
-        # Signed-in public service page renders inline 1-step form with per-document upload slots
-        signed_pub = self.client.get(reverse("public:service_detail", args=[slug]))
+        # Revisiting service page shows live inline tracker; ?new=1 renders fresh 1-step form
+        tracker_pub = self.client.get(reverse("public:service_detail", args=[slug]))
+        self.assertContains(tracker_pub, "Application Progress")
+        signed_pub = self.client.get(f"{reverse('public:service_detail', args=[slug])}?new=1")
         self.assertContains(signed_pub, 'id="service-apply-form"')
         self.assertContains(signed_pub, 'name="doc_slot_1"')
 
@@ -920,3 +922,54 @@ class LukexxIntegrationQATests(TestCase):
         )
         self.assertEqual(ngo_resp.status_code, 302)
         self.assertIn("/portal/applications/LKX-", ngo_resp["Location"])
+
+    def test_inline_service_page_submission_and_live_4_step_tracker(self):
+        slug = "business-name-registration"
+        service_url = reverse("public:service_detail", args=[slug])
+        self.client.force_login(self.client_a_user)
+
+        # Submitting with return_to=service keeps the user right on /services/<slug>/
+        resp = self.client.post(
+            reverse("portal:new_application"),
+            {
+                "service": slug,
+                "return_to": "service",
+                "details": "Business Name 1: Inline Tracker Co",
+            },
+        )
+        self.assertRedirects(resp, service_url, fetch_redirect_response=False)
+
+        # Service page now displays the live Application Progress tracker & inline payment card
+        page = self.client.get(service_url)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Application Progress")
+        self.assertContains(page, "₦40,000.00")
+        self.assertContains(page, "Payment Due")
+        self.assertContains(page, "+ Start Another Request")
+
+        # Internal staff note must NEVER leak onto the inline tracker
+        from apps.applications.models import ApplicationComment
+
+        app = ServiceApplication.objects.filter(client=self.client_a, service__slug=slug).order_by("-created_at").first()
+        ApplicationComment.objects.create(
+            application=app,
+            author=self.staff_user,
+            body="INLINE_SECRET_NOTE_777",
+            is_internal=True,
+        )
+        page_after_note = self.client.get(service_url)
+        self.assertNotContains(page_after_note, "INLINE_SECRET_NOTE_777")
+
+        # Progressing to completed ticks all 4 steps
+        transition_application_status(
+            application=app,
+            new_status=ServiceApplication.Status.COMPLETED,
+            actor=self.admin_user,
+            reason="Done!",
+        )
+        done_page = self.client.get(service_url)
+        self.assertEqual(done_page.context["step_states"]["s4"], "done")
+
+        # ?new=1 shows a fresh form again
+        new_form_page = self.client.get(f"{service_url}?new=1")
+        self.assertContains(new_form_page, 'id="service-apply-form"')

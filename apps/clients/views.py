@@ -307,6 +307,8 @@ def new_application_view(request):
                     except ValidationError as file_exc:
                         messages.warning(request, f"Skipped '{uploaded.name}': {' '.join(file_exc.messages)}")
 
+                return_to_service = request.POST.get("return_to") == "service"
+
                 # Fixed-price service -> auto-generate invoice & go straight to Payment Page
                 from decimal import Decimal
                 if (
@@ -328,12 +330,16 @@ def new_application_view(request):
                         msg += f" {uploaded_count} document(s) attached."
                     msg += " Complete payment below to begin processing."
                     messages.success(request, msg)
+                    if return_to_service:
+                        return redirect("public:service_detail", slug=service.slug)
                     return redirect("portal:pay_invoice", invoice_number=invoice.invoice_number)
 
                 msg = f"Application submitted ({app_obj.reference_number})."
                 if uploaded_count:
                     msg += f" {uploaded_count} document(s) attached."
                 messages.success(request, msg)
+                if return_to_service:
+                    return redirect("public:service_detail", slug=service.slug)
                 return redirect("portal:application_detail", ref=app_obj.reference_number)
             except ValidationError as exc:
                 messages.error(request, " ".join(exc.messages))
@@ -466,9 +472,12 @@ def pay_invoice_view(request, invoice_number: str):
     )
 
     if request.method == "POST":
+        return_to_service = request.POST.get("return_to") == "service" and invoice.application_id
         evidence = request.FILES.get("evidence_file")
         if not evidence:
             messages.error(request, "Please upload your payment receipt or transfer screenshot.")
+            if return_to_service:
+                return redirect("public:service_detail", slug=invoice.application.service.slug)
             return redirect("portal:pay_invoice", invoice_number=invoice.invoice_number)
         try:
             validate_uploaded_file(evidence)
@@ -484,9 +493,13 @@ def pay_invoice_view(request, invoice_number: str):
                 f"Payment proof received ({payment.transaction_reference}). "
                 "Status is Pending Verification until confirmed by our finance team.",
             )
+            if return_to_service:
+                return redirect("public:service_detail", slug=invoice.application.service.slug)
             return redirect("portal:payments")
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
+            if return_to_service:
+                return redirect("public:service_detail", slug=invoice.application.service.slug)
             return redirect("portal:pay_invoice", invoice_number=invoice.invoice_number)
 
     symbol = "₦" if invoice.currency == "NGN" else f"{invoice.currency} "
