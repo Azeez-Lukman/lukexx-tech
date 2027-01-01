@@ -73,6 +73,20 @@
       if (!select || !details) return;
 
       let lastAuto = details.value;
+
+      // Restore edited draft carried over from the public service page (if any)
+      if (select.value) {
+        try {
+          const draftKey = "lukexx_draft_" + select.value;
+          const savedDraft = sessionStorage.getItem(draftKey);
+          if (savedDraft && savedDraft.trim()) {
+            details.value = savedDraft;
+            lastAuto = savedDraft;
+          }
+          sessionStorage.removeItem(draftKey);
+        } catch (err) { /* ignore storage errors */ }
+      }
+
       select.addEventListener("change", function () {
         const tpl = templates[select.value] || "";
         if (!details.value.trim() || details.value === lastAuto) {

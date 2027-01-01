@@ -46,59 +46,46 @@
           </div>
         {% endif %}
 
-        <!-- Simple 4-Step Process -->
-        <article class="rounded-2xl border border-[#E8E8E8] bg-white p-6 sm:p-8 dark:border-[#232730] dark:bg-[#12151B]">
-          <h2 class="font-heading text-lg font-semibold text-[#17191E] dark:text-white">How It Works</h2>
-          <ol class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <li class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-3.5 dark:border-[#232730] dark:bg-[#0E1117]">
-              <span class="font-mono text-xs font-bold text-[#8A6A28] dark:text-[#D1AE6B]">01</span>
-              <p class="mt-1 text-sm font-semibold text-[#17191E] dark:text-white">Fill &amp; Submit</p>
-              <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Edit the checklist below and upload your files.</p>
+        <!-- Connected Stepper (no extra fluff) -->
+        <div class="rounded-2xl border border-[#E8E8E8] bg-white px-5 py-4 sm:px-6 dark:border-[#232730] dark:bg-[#12151B]">
+          <ol class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+            <li class="flex items-center gap-2 font-semibold text-[#17191E] dark:text-white">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#C6A15B] font-mono text-[11px] font-bold text-[#17191E]">1</span>
+              <span>Fill &amp; Submit</span>
             </li>
-            <li class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-3.5 dark:border-[#232730] dark:bg-[#0E1117]">
-              <span class="font-mono text-xs font-bold text-[#8A6A28] dark:text-[#D1AE6B]">02</span>
-              <p class="mt-1 text-sm font-semibold text-[#17191E] dark:text-white">We Review</p>
-              <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">We confirm your details, fee and timeline.</p>
+            <li class="hidden h-px flex-1 bg-[#E8E8E8] dark:bg-[#2A2F3A] sm:block" aria-hidden="true"></li>
+            <li class="flex items-center gap-2 font-medium text-[#4B505A] dark:text-[#C4C6CB]">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D4D6DC] font-mono text-[11px] font-semibold text-[#5B606B] dark:border-[#3A3F4B] dark:text-[#9CA0A8]">2</span>
+              <span>We Review</span>
             </li>
-            <li class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-3.5 dark:border-[#232730] dark:bg-[#0E1117]">
-              <span class="font-mono text-xs font-bold text-[#8A6A28] dark:text-[#D1AE6B]">03</span>
-              <p class="mt-1 text-sm font-semibold text-[#17191E] dark:text-white">We Process</p>
-              <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Track updates live inside your Client Portal.</p>
+            <li class="hidden h-px flex-1 bg-[#E8E8E8] dark:bg-[#2A2F3A] sm:block" aria-hidden="true"></li>
+            <li class="flex items-center gap-2 font-medium text-[#4B505A] dark:text-[#C4C6CB]">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D4D6DC] font-mono text-[11px] font-semibold text-[#5B606B] dark:border-[#3A3F4B] dark:text-[#9CA0A8]">3</span>
+              <span>We Process</span>
             </li>
-            <li class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-3.5 dark:border-[#232730] dark:bg-[#0E1117]">
-              <span class="font-mono text-xs font-bold text-[#8A6A28] dark:text-[#D1AE6B]">04</span>
-              <p class="mt-1 text-sm font-semibold text-[#17191E] dark:text-white">Receive Delivery</p>
-              <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Download your finished documents securely.</p>
+            <li class="hidden h-px flex-1 bg-[#E8E8E8] dark:bg-[#2A2F3A] sm:block" aria-hidden="true"></li>
+            <li class="flex items-center gap-2 font-medium text-[#4B505A] dark:text-[#C4C6CB]">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D4D6DC] font-mono text-[11px] font-semibold text-[#5B606B] dark:border-[#3A3F4B] dark:text-[#9CA0A8]">4</span>
+              <span>Delivery</span>
             </li>
           </ol>
-        </article>
+        </div>
 
         <!-- Copy & Edit Requirements Template -->
         <article class="rounded-2xl border border-[#E8E8E8] bg-white p-6 sm:p-8 dark:border-[#232730] dark:bg-[#12151B]">
-          <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <h2 class="font-heading text-lg font-semibold text-[#17191E] dark:text-white">Requirements</h2>
-              <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Copy this template or click “Fill &amp; Submit Online” to edit and submit directly.</p>
-            </div>
-            <div class="flex shrink-0 flex-wrap gap-2">
-              <button
-                type="button"
-                id="copy-req-btn"
-                data-target="req-template-box"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-[#E8E8E8] bg-white px-3 py-1.5 text-xs font-semibold text-[#17191E] transition hover:border-[#C6A15B] dark:border-[#2A2F3A] dark:bg-[#0E1117] dark:text-white"
-              >
-                <i data-lucide="copy" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                <span id="copy-req-label">Copy Template</span>
-              </button>
-              <a
-                href="{% url 'portal:new_application' %}?service={{ service.slug }}"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-[#C6A15B] px-3 py-1.5 text-xs font-semibold text-[#17191E] transition hover:bg-[#D1AE6B]"
-              >
-                <i data-lucide="square-pen" class="h-3.5 w-3.5" aria-hidden="true"></i>
-                Fill &amp; Submit Online
-              </a>
-            </div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-heading text-lg font-semibold text-[#17191E] dark:text-white">Requirements</h2>
+            <button
+              type="button"
+              id="copy-req-btn"
+              data-target="req-template-box"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-[#E8E8E8] bg-white px-3 py-1.5 text-xs font-semibold text-[#17191E] transition hover:border-[#C6A15B] dark:border-[#2A2F3A] dark:bg-[#0E1117] dark:text-white"
+            >
+              <i data-lucide="copy" class="h-3.5 w-3.5" aria-hidden="true"></i>
+              <span id="copy-req-label">Copy Template</span>
+            </button>
           </div>
+          <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Edit right here, then click <strong>Submit Application</strong> — your entries carry straight into your portal.</p>
 
           <textarea
             id="req-template-box"
@@ -106,9 +93,18 @@
             aria-label="Editable requirements template"
             class="mt-4 w-full rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-4 font-mono text-xs leading-relaxed text-[#17191E] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20 dark:border-[#232730] dark:bg-[#0B0D11] dark:text-[#E8E8E8]"
           >{{ requirements_template }}</textarea>
-          <p class="mt-2 text-[11px] text-[#7C828D]">
-            You can edit directly here before copying, or click <strong>Fill &amp; Submit Online</strong> to open this exact checklist in your application form and attach documents.
-          </p>
+
+          <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-[11px] text-[#7C828D]">Next step: attach your documents and submit.</p>
+            <a
+              href="{% url 'portal:new_application' %}?service={{ service.slug }}"
+              data-save-draft="{{ service.slug }}"
+              class="btn-primary justify-center text-xs sm:text-sm"
+            >
+              Submit Application
+              <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+            </a>
+          </div>
         </article>
 
         <!-- Required Documents Checklist -->
@@ -149,7 +145,7 @@
           </p>
 
           <div class="mt-6 space-y-2.5">
-            <a href="{% url 'portal:new_application' %}?service={{ service.slug }}" class="btn-primary w-full justify-center py-3">
+            <a href="{% url 'portal:new_application' %}?service={{ service.slug }}" data-save-draft="{{ service.slug }}" class="btn-primary w-full justify-center py-3">
               Apply for Service
               <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
             </a>
@@ -203,16 +199,27 @@
       const btn = document.getElementById("copy-req-btn");
       const label = document.getElementById("copy-req-label");
       const box = document.getElementById("req-template-box");
-      if (!btn || !box) return;
-      btn.addEventListener("click", async function () {
-        try {
-          await navigator.clipboard.writeText(box.value);
-        } catch (err) {
-          box.select();
-          document.execCommand("copy");
-        }
-        if (label) label.textContent = "Copied!";
-        setTimeout(() => { if (label) label.textContent = "Copy Template"; }, 2200);
+      if (btn && box) {
+        btn.addEventListener("click", async function () {
+          try {
+            await navigator.clipboard.writeText(box.value);
+          } catch (err) {
+            box.select();
+            document.execCommand("copy");
+          }
+          if (label) label.textContent = "Copied!";
+          setTimeout(() => { if (label) label.textContent = "Copy Template"; }, 2200);
+        });
+      }
+      // Save any edits made on this page so they carry straight into the portal application form
+      document.querySelectorAll("[data-save-draft]").forEach(function (link) {
+        link.addEventListener("click", function () {
+          if (!box) return;
+          const slug = link.getAttribute("data-save-draft");
+          try {
+            sessionStorage.setItem("lukexx_draft_" + slug, box.value);
+          } catch (err) { /* ignore storage errors */ }
+        });
       });
     })();
   </script>
