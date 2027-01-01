@@ -1,0 +1,103 @@
+{% extends "client/portal_base.html" %}
+
+{% block title %}Pay {{ invoice.invoice_number }} — Lukexx Technology{% endblock %}
+{% block page_heading %}Complete Payment{% endblock %}
+
+{% block portal_content %}
+  <div class="mx-auto max-w-2xl space-y-6">
+    <!-- Top Invoice Summary -->
+    <div class="card-surface overflow-hidden p-0">
+      <div class="bg-[#17191E] p-6 text-white sm:p-7">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="font-mono text-xs text-[#D1AE6B]">{{ invoice.invoice_number }}{% if invoice.application %} · {{ invoice.application.reference_number }}{% endif %}</p>
+            <h1 class="mt-1.5 font-heading text-xl font-bold text-white">
+              {% if invoice.application %}{{ invoice.application.service.name }}{% else %}Invoice Payment{% endif %}
+            </h1>
+            {% if invoice.due_date %}
+              <p class="mt-1 text-xs text-[#A8ABB3]">Due by {{ invoice.due_date|date:"d M Y" }}</p>
+            {% endif %}
+          </div>
+          {% include "components/status_badge.html" with label=invoice.get_status_display tone=tone %}
+        </div>
+        <div class="mt-6 border-t border-[#262A34] pt-4">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A8ABB3]">Amount Due</p>
+          <p class="mt-1 font-heading text-3xl font-bold text-[#D1AE6B]">{{ amount_display }}</p>
+        </div>
+      </div>
+
+      {% if invoice.status == "paid" %}
+        <div class="p-6 text-center">
+          <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">This invoice has been paid in full.</p>
+          {% if invoice.application %}
+            <a href="{% url 'portal:application_detail' invoice.application.reference_number %}" class="btn-primary mt-4 text-xs">View Application</a>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="space-y-6 p-6 sm:p-7">
+          <!-- Option 1: Bank Transfer & Receipt Upload -->
+          <section class="space-y-4">
+            <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Option 1: Bank Transfer</h2>
+
+            {% if bank_configured %}
+              <div class="rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-4 text-sm dark:border-[#232730] dark:bg-[#0B0D11]">
+                <dl class="space-y-1.5 text-xs">
+                  <div class="flex justify-between gap-2"><dt class="text-[#5B606B] dark:text-[#9CA0A8]">Bank Name</dt><dd class="font-semibold text-[#17191E] dark:text-white">{{ bank_name }}</dd></div>
+                  <div class="flex justify-between gap-2"><dt class="text-[#5B606B] dark:text-[#9CA0A8]">Account Name</dt><dd class="font-semibold text-[#17191E] dark:text-white">{{ bank_account_name }}</dd></div>
+                  <div class="flex justify-between gap-2"><dt class="text-[#5B606B] dark:text-[#9CA0A8]">Account Number</dt><dd class="select-all font-mono font-bold text-[#17191E] dark:text-[#D1AE6B]">{{ bank_account_number }}</dd></div>
+                </dl>
+              </div>
+            {% else %}
+              <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-200">
+                Official bank transfer account details are being finalized. You can pay later from your dashboard or upload proof once transfer is made.
+              </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" class="space-y-3 rounded-xl border border-dashed border-[#D4D6DC] p-4 dark:border-[#2A2F3A]">
+              {% csrf_token %}
+              <label for="id_evidence" class="form-label text-xs">Upload Payment Receipt / Transfer Screenshot</label>
+              <input
+                id="id_evidence"
+                name="evidence_file"
+                type="file"
+                required
+                accept=".pdf,.jpg,.jpeg,.png"
+                class="w-full text-xs text-[#5B606B] file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#C6A15B]/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#8A6A28] hover:file:bg-[#C6A15B]/25 dark:text-[#9CA0A8] dark:file:text-[#D1AE6B]"
+              >
+              <p class="text-[11px] text-[#7C828D]">PDF, JPG, or PNG (max 10 MB). Uploading proof sets status to <strong>Pending Verification</strong> until confirmed by our team.</p>
+              <button type="submit" class="btn-primary w-full justify-center whitespace-nowrap text-xs sm:text-sm" data-loading-text="Uploading proof...">
+                Upload Payment Proof
+                <i data-lucide="upload" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+              </button>
+            </form>
+          </section>
+
+          <!-- Option 2: Online Gateway placeholder -->
+          <section class="rounded-xl border border-[#E8E8E8] bg-[#FAFAFB] p-4 dark:border-[#232730] dark:bg-[#0B0D11]">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold text-[#17191E] dark:text-white">Option 2: Pay Online (Card / Transfer)</h2>
+                <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Instant online checkout will be enabled once the payment gateway is connected.</p>
+              </div>
+              <span class="rounded-full bg-[#E8E8E8] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#5B606B] dark:bg-[#232730] dark:text-[#9CA0A8]">Coming Soon</span>
+            </div>
+          </section>
+
+          <!-- Pay Later link -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E8E8] pt-4 dark:border-[#232730]">
+            {% if invoice.application %}
+              <a href="{% url 'portal:application_detail' invoice.application.reference_number %}" class="text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">
+                &larr; Pay later &mdash; View Application
+              </a>
+            {% else %}
+              <a href="{% url 'portal:payments' %}" class="text-xs font-medium text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8] dark:hover:text-white">
+                &larr; Back to Payments
+              </a>
+            {% endif %}
+            <a href="{% url 'portal:support' %}" class="text-xs font-medium text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">Need help? Contact Support</a>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

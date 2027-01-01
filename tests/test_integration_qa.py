@@ -854,7 +854,7 @@ class LukexxIntegrationQATests(TestCase):
         self.assertContains(blocked_blank, "Please fill in the required details")
         self.assertEqual(ServiceApplication.objects.count(), apps_before)
 
-        # Submitting after editing creates the application cleanly (1-step from public page too!)
+        # Submitting fixed-price service auto-creates invoice & redirects straight to Payment Page
         submit_resp = self.client.post(
             reverse("portal:new_application"),
             {
@@ -863,7 +863,7 @@ class LukexxIntegrationQATests(TestCase):
             },
         )
         self.assertEqual(submit_resp.status_code, 302)
-        self.assertIn("/portal/applications/LKX-", submit_resp["Location"])
+        self.assertIn("/portal/payments/pay/INV-", submit_resp["Location"])
 
         # Signed-in public service page renders inline 1-step form with per-document upload slots
         signed_pub = self.client.get(reverse("public:service_detail", args=[slug]))
@@ -877,3 +877,46 @@ class LukexxIntegrationQATests(TestCase):
             {"email": self.client_a_user.email, "password": "StrongTestPassword123!"},
         )
         self.assertRedirects(login_resp, target_url, fetch_redirect_response=False)
+
+    def test_fixed_price_submission_creates_invoice_and_payment_page(self):
+        slug = "business-name-registration"
+        self.client.force_login(self.client_a_user)
+
+        resp = self.client.post(
+            reverse("portal:new_application"),
+            {"service": slug, "details": "Business Name 1: PayFlow Test Ltd"},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/portal/payments/pay/INV-", resp["Location"])
+
+        invoice = Invoice.objects.filter(client=self.client_a).order_by("-created_at").first()
+        self.assertIsNotNone(invoice)
+        self.assertEqual(invoice.total_amount, Decimal("40000.00"))
+        self.assertEqual(invoice.application.status, ServiceApplication.Status.PAYMENT_PENDING)
+        self.assertTrue(AuditLog.objects.filter(action="invoice.auto_created").exists())
+
+        pay_url = reverse("portal:pay_invoice", args=[invoice.invoice_number])
+
+        # Client B cannot access Client A's payment page
+        self.client.force_login(self.client_b_user)
+        self.assertEqual(self.client.get(pay_url).status_code, 404)
+
+        # Client A views payment page & uploads transfer receipt -> PENDING_VERIFICATION (never CONFIRMED)
+        self.client.force_login(self.client_a_user)
+        page_resp = self.client.get(pay_url)
+        self.assertEqual(page_resp.status_code, 200)
+        self.assertContains(page_resp, "₦40,000.00")
+
+        receipt = SimpleUploadedFile("transfer.pdf", b"%PDF-1.4 receipt", content_type="application/pdf")
+        upload_resp = self.client.post(pay_url, {"evidence_file": receipt})
+        self.assertRedirects(upload_resp, reverse("portal:payments"))
+        payment = Payment.objects.filter(client=self.client_a).order_by("-created_at").first()
+        self.assertEqual(payment.status, Payment.Status.PENDING_VERIFICATION)
+
+        # Custom-quote service (NGO) skips invoice & redirects straight to application detail
+        ngo_resp = self.client.post(
+            reverse("portal:new_application"),
+            {"service": "ngo-foundation-registration", "details": "Proposed Name 1: Hope Foundation"},
+        )
+        self.assertEqual(ngo_resp.status_code, 302)
+        self.assertIn("/portal/applications/LKX-", ngo_resp["Location"])

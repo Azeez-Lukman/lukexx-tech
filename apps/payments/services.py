@@ -15,7 +15,7 @@ from django.utils import timezone
 from apps.audit.services import log_audit_event
 from apps.notifications.services import notify_user
 
-from .models import Invoice, Payment, PaymentAllocation, Receipt, Refund
+from .models import Invoice, InvoiceItem, Payment, PaymentAllocation, Receipt, Refund
 
 
 class PaymentProviderBase:
@@ -30,6 +30,53 @@ class PaymentProviderBase:
 
 def generate_reference(prefix: str) -> str:
     return f"{prefix}-{timezone.now().year}-{uuid.uuid4().hex[:8].upper()}"
+
+
+@transaction.atomic
+def create_invoice_for_application(*, application, actor=None, request=None) -> Invoice:
+    """Auto-issue an invoice for a fixed-price service application (Decimal only)."""
+    from datetime import timedelta
+
+    existing = Invoice.objects.filter(application=application).first()
+    if existing:
+        return existing
+
+    service = application.service
+    amount = service.base_price
+    if amount is None or amount <= Decimal("0.00"):
+        raise ValidationError("Service does not have a valid fixed price.")
+
+    invoice = Invoice.objects.create(
+        invoice_number=generate_reference("INV"),
+        client=application.client,
+        application=application,
+        currency=service.currency or "NGN",
+        total_amount=amount,
+        amount_paid=Decimal("0.00"),
+        status=Invoice.Status.ISSUED,
+        due_date=(timezone.now() + timedelta(days=7)).date(),
+    )
+    InvoiceItem.objects.create(
+        invoice=invoice,
+        description=service.name,
+        quantity=1,
+        unit_price=amount,
+        line_total=amount,
+    )
+    log_audit_event(
+        action="invoice.auto_created",
+        entity_type="Invoice",
+        entity_id=str(invoice.id),
+        actor=actor or application.client.user,
+        request=request,
+        metadata={
+            "invoice_number": invoice.invoice_number,
+            "application_ref": application.reference_number,
+            "amount": str(amount),
+            "currency": invoice.currency,
+        },
+    )
+    return invoice
 
 
 def recalculate_invoice_balance(invoice: Invoice) -> Invoice:

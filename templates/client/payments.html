@@ -31,10 +31,8 @@
           </div>
           <div class="flex items-center gap-3">
             {% include "components/status_badge.html" with label=inv.status tone=inv.tone %}
-            {% if inv.status != "Confirmed" %}
-              <button type="button" class="btn-primary text-xs">Make Payment</button>
-            {% else %}
-              <button type="button" class="btn-outline text-xs">Download Receipt</button>
+            {% if inv.raw_status != "paid" and inv.raw_status != "void" %}
+              <a href="{% url 'portal:pay_invoice' inv.number %}" class="btn-primary whitespace-nowrap text-xs">Make Payment</a>
             {% endif %}
           </div>
         </div>

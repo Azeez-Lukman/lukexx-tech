@@ -128,3 +128,8 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 
 DJANGO_ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "django-admin/")
+
+# Manual bank transfer instructions (kept blank until approved account details are supplied)
+BANK_NAME = os.environ.get("BANK_NAME", "")
+BANK_ACCOUNT_NAME = os.environ.get("BANK_ACCOUNT_NAME", "")
+BANK_ACCOUNT_NUMBER = os.environ.get("BANK_ACCOUNT_NUMBER", "")

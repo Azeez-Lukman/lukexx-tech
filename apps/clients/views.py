@@ -307,6 +307,29 @@ def new_application_view(request):
                     except ValidationError as file_exc:
                         messages.warning(request, f"Skipped '{uploaded.name}': {' '.join(file_exc.messages)}")
 
+                # Fixed-price service -> auto-generate invoice & go straight to Payment Page
+                from decimal import Decimal
+                if (
+                    service.pricing_model == Service.PricingModel.FIXED
+                    and service.base_price is not None
+                    and service.base_price > Decimal("0.00")
+                ):
+                    from apps.payments.services import create_invoice_for_application
+
+                    invoice = create_invoice_for_application(
+                        application=app_obj,
+                        actor=request.user,
+                        request=request,
+                    )
+                    app_obj.status = ServiceApplication.Status.PAYMENT_PENDING
+                    app_obj.save(update_fields=["status", "updated_at"])
+                    msg = f"Application saved ({app_obj.reference_number})."
+                    if uploaded_count:
+                        msg += f" {uploaded_count} document(s) attached."
+                    msg += " Complete payment below to begin processing."
+                    messages.success(request, msg)
+                    return redirect("portal:pay_invoice", invoice_number=invoice.invoice_number)
+
                 msg = f"Application submitted ({app_obj.reference_number})."
                 if uploaded_count:
                     msg += f" {uploaded_count} document(s) attached."
@@ -412,6 +435,7 @@ def payments_view(request):
             "service": inv.application.service.name if inv.application else "General Invoice",
             "total": f"{inv.currency} {inv.total_amount:,.2f}",
             "balance": f"{inv.currency} {inv.balance_due:,.2f}",
+            "raw_status": inv.status,
             "status": inv.get_status_display(),
             "tone": _status_tone(inv.status),
         }
@@ -425,6 +449,64 @@ def payments_view(request):
             "outstanding_count": invoices_qs.filter(status__in=[Invoice.Status.ISSUED, Invoice.Status.PARTIALLY_PAID]).count(),
             "pending_verify_count": payments_qs.filter(status=Payment.Status.PENDING_VERIFICATION).count(),
             "confirmed_count": payments_qs.filter(status=Payment.Status.CONFIRMED).count(),
+        },
+    )
+
+
+@client_required
+def pay_invoice_view(request, invoice_number: str):
+    from django.conf import settings
+    from apps.payments.services import submit_manual_payment_evidence
+
+    client = _get_client_profile(request.user)
+    invoice = get_object_or_404(
+        Invoice.objects.select_related("application__service"),
+        client=client,
+        invoice_number=invoice_number,
+    )
+
+    if request.method == "POST":
+        evidence = request.FILES.get("evidence_file")
+        if not evidence:
+            messages.error(request, "Please upload your payment receipt or transfer screenshot.")
+            return redirect("portal:pay_invoice", invoice_number=invoice.invoice_number)
+        try:
+            validate_uploaded_file(evidence)
+            payment = submit_manual_payment_evidence(
+                client=client,
+                amount=invoice.balance_due if invoice.balance_due > 0 else invoice.total_amount,
+                evidence_file=evidence,
+                actor=request.user,
+                request=request,
+            )
+            messages.success(
+                request,
+                f"Payment proof received ({payment.transaction_reference}). "
+                "Status is Pending Verification until confirmed by our finance team.",
+            )
+            return redirect("portal:payments")
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect("portal:pay_invoice", invoice_number=invoice.invoice_number)
+
+    symbol = "₦" if invoice.currency == "NGN" else f"{invoice.currency} "
+    amount_display = f"{symbol}{invoice.balance_due:,.2f}"
+    bank_configured = bool(
+        getattr(settings, "BANK_NAME", "")
+        and getattr(settings, "BANK_ACCOUNT_NAME", "")
+        and getattr(settings, "BANK_ACCOUNT_NUMBER", "")
+    )
+    return render(
+        request,
+        "client/pay_invoice.html",
+        {
+            "invoice": invoice,
+            "tone": _status_tone(invoice.status),
+            "amount_display": amount_display,
+            "bank_configured": bank_configured,
+            "bank_name": getattr(settings, "BANK_NAME", ""),
+            "bank_account_name": getattr(settings, "BANK_ACCOUNT_NAME", ""),
+            "bank_account_number": getattr(settings, "BANK_ACCOUNT_NUMBER", ""),
         },
     )
 
