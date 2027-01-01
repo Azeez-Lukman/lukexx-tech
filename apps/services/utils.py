@@ -40,3 +40,17 @@ def build_requirements_template(
         lines.append("")
 
     return "\n".join(lines).strip()
+
+
+def _normalize_ws(text: str) -> str:
+    return " ".join((text or "").split()).strip().lower()
+
+
+def is_unfilled_template(submitted_text: str, blank_template: str) -> bool:
+    """Return True if the user submitted empty text or the unmodified blank template."""
+    clean_submitted = (submitted_text or "").strip()
+    if not clean_submitted:
+        return True
+    if blank_template and _normalize_ws(clean_submitted) == _normalize_ws(blank_template):
+        return True
+    return False

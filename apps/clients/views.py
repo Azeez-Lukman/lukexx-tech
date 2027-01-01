@@ -239,6 +239,26 @@ def new_application_view(request):
         if not service:
             messages.error(request, "Please select a valid service.")
         else:
+            from apps.services.utils import is_unfilled_template
+
+            blank_tpl = templates_by_slug.get(service.slug, "")
+            if is_unfilled_template(details, blank_tpl):
+                messages.error(request, "Please fill in the required details before submitting your application.")
+                initial_details = details or blank_tpl
+                return render(
+                    request,
+                    "client/new_application.html",
+                    {
+                        "categories": [
+                            {"title": c.name, "services": [{"slug": s.slug, "title": s.name} for s in c.services.filter(is_active=True)]}
+                            for c in categories
+                        ],
+                        "businesses": [{"id": str(b.id), "name": b.business_name, "status": b.get_registration_status_display()} for b in businesses],
+                        "selected_slug": service.slug,
+                        "initial_details": initial_details,
+                        "templates_json": json.dumps(templates_by_slug),
+                    },
+                )
             try:
                 app_obj = submit_application(
                     client=client,

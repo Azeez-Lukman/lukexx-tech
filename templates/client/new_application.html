@@ -48,6 +48,7 @@
           </div>
         </div>
         <textarea id="id_details" name="details" rows="12" required class="form-input font-mono text-xs leading-relaxed" placeholder="Select a service to load its requirements checklist...">{{ initial_details }}</textarea>
+        <p id="portal-req-error" class="mt-1.5 hidden text-xs font-medium text-[#B91C1C]">Please fill in your details before submitting this application.</p>
         <p class="form-hint">Edit the answers directly here before submitting. You can also copy this template to save a copy.</p>
       </div>
       <div>
@@ -115,6 +116,27 @@
           }
           if (copyLabel) copyLabel.textContent = "Copied!";
           setTimeout(() => { if (copyLabel) copyLabel.textContent = "Copy"; }, 2000);
+        });
+      }
+
+      // Block submitting empty or unmodified blank template
+      const form = details.closest("form");
+      const errMsg = document.getElementById("portal-req-error");
+      const norm = (s) => (s || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (form) {
+        form.addEventListener("submit", function (e) {
+          const blankTpl = templates[select.value] || "";
+          if (!details.value.trim() || (blankTpl && norm(details.value) === norm(blankTpl))) {
+            e.preventDefault();
+            if (errMsg) errMsg.classList.remove("hidden");
+            details.focus();
+          }
+        });
+        details.addEventListener("input", function () {
+          const blankTpl = templates[select.value] || "";
+          if (errMsg && details.value.trim() && (!blankTpl || norm(details.value) !== norm(blankTpl))) {
+            errMsg.classList.add("hidden");
+          }
         });
       }
     })();

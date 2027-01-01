@@ -71,8 +71,8 @@
           </ol>
         </div>
 
-        <!-- Copy & Edit Requirements Template -->
-        <article class="rounded-2xl border border-[#E8E8E8] bg-white p-6 sm:p-8 dark:border-[#232730] dark:bg-[#12151B]">
+        <!-- Copy & Edit Requirements Template (1-Step Submit when signed in) -->
+        <article id="requirements-section" class="rounded-2xl border border-[#E8E8E8] bg-white p-6 sm:p-8 dark:border-[#232730] dark:bg-[#12151B]">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-heading text-lg font-semibold text-[#17191E] dark:text-white">Requirements</h2>
             <button
@@ -85,26 +85,73 @@
               <span id="copy-req-label">Copy Template</span>
             </button>
           </div>
-          <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">Edit right here, then click <strong>Submit Application</strong> — your entries carry straight into your portal.</p>
+          <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+            {% if request.user.is_authenticated %}
+              Fill in your details below, attach documents, and submit in one step.
+            {% else %}
+              Fill in your details below, then click <strong>Submit Application</strong> to sign in and finish.
+            {% endif %}
+          </p>
 
-          <textarea
-            id="req-template-box"
-            rows="12"
-            aria-label="Editable requirements template"
-            class="mt-4 w-full rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-4 font-mono text-xs leading-relaxed text-[#17191E] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20 dark:border-[#232730] dark:bg-[#0B0D11] dark:text-[#E8E8E8]"
-          >{{ requirements_template }}</textarea>
+          <form
+            id="service-apply-form"
+            method="post"
+            action="{% url 'portal:new_application' %}"
+            enctype="multipart/form-data"
+            class="mt-4 space-y-4"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="service" value="{{ service.slug }}">
 
-          <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-[11px] text-[#7C828D]">Next step: attach your documents and submit.</p>
-            <a
-              href="{% url 'portal:new_application' %}?service={{ service.slug }}"
-              data-save-draft="{{ service.slug }}"
-              class="btn-primary justify-center text-xs sm:text-sm"
-            >
-              Submit Application
-              <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
-            </a>
-          </div>
+            <textarea
+              id="req-template-box"
+              name="details"
+              rows="14"
+              required
+              aria-label="Editable requirements template"
+              class="w-full rounded-xl border border-[#E8E8E8] bg-[#F7F7F8] p-4 font-mono text-xs leading-relaxed text-[#17191E] focus:border-[#C6A15B] focus:outline-none focus:ring-2 focus:ring-[#C6A15B]/20 dark:border-[#232730] dark:bg-[#0B0D11] dark:text-[#E8E8E8]"
+            >{{ requirements_template }}</textarea>
+
+            <div id="req-error-msg" class="hidden rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+              Please fill in your details before submitting this application.
+            </div>
+
+            {% if request.user.is_authenticated %}
+              <div class="grid gap-4 rounded-xl border border-[#E8E8E8] bg-[#FAFAFB] p-4 sm:grid-cols-2 dark:border-[#232730] dark:bg-[#0E1117]">
+                <div>
+                  <label for="id_inline_biz" class="form-label text-xs">Business Profile (optional)</label>
+                  <select id="id_inline_biz" name="business" class="form-input text-xs">
+                    <option value="">Personal / Not registered yet</option>
+                    {% for biz in user_businesses %}
+                      <option value="{{ biz.id }}">{{ biz.name }} ({{ biz.status }})</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label for="id_inline_docs" class="form-label text-xs">Supporting Documents (optional)</label>
+                  <input id="id_inline_docs" name="documents" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="form-input text-xs">
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="btn-primary justify-center text-xs sm:text-sm" data-loading-text="Submitting...">
+                  Submit Application
+                  <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+                </button>
+              </div>
+            {% else %}
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-[11px] text-[#7C828D]">Sign in required to attach files and complete submission.</p>
+                <a
+                  href="{% url 'portal:new_application' %}?service={{ service.slug }}"
+                  data-save-draft="{{ service.slug }}"
+                  class="btn-primary justify-center text-xs sm:text-sm"
+                >
+                  Submit Application
+                  <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+                </a>
+              </div>
+            {% endif %}
+          </form>
         </article>
 
         <!-- Required Documents Checklist -->
@@ -145,9 +192,9 @@
           </p>
 
           <div class="mt-6 space-y-2.5">
-            <a href="{% url 'portal:new_application' %}?service={{ service.slug }}" data-save-draft="{{ service.slug }}" class="btn-primary w-full justify-center py-3">
+            <a href="#requirements-section" class="btn-primary w-full justify-center py-3">
               Apply for Service
-              <i data-lucide="arrow-right" class="h-4 w-4" aria-hidden="true"></i>
+              <i data-lucide="arrow-down" class="h-4 w-4" aria-hidden="true"></i>
             </a>
             <a href="{% url 'public:contact' %}?mode=consultation&amp;service={{ service.title|urlencode }}"
               class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#3A3F4B] px-5 py-2.5 text-sm font-semibold text-white transition hover:border-[#D1AE6B] hover:text-[#D1AE6B]">
@@ -199,6 +246,36 @@
       const btn = document.getElementById("copy-req-btn");
       const label = document.getElementById("copy-req-label");
       const box = document.getElementById("req-template-box");
+      const errBox = document.getElementById("req-error-msg");
+      const form = document.getElementById("service-apply-form");
+      const norm = (s) => (s || "").replace(/\s+/g, " ").trim().toLowerCase();
+      const blankTemplate = box ? norm(box.defaultValue) : "";
+
+      const isUnfilled = () => !box || !box.value.trim() || norm(box.value) === blankTemplate;
+
+      const showError = () => {
+        if (errBox) errBox.classList.remove("hidden");
+        if (box) {
+          box.focus();
+          box.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      };
+
+      if (box && errBox) {
+        box.addEventListener("input", () => {
+          if (!isUnfilled()) errBox.classList.add("hidden");
+        });
+      }
+
+      if (form) {
+        form.addEventListener("submit", function (e) {
+          if (isUnfilled()) {
+            e.preventDefault();
+            showError();
+          }
+        });
+      }
+
       if (btn && box) {
         btn.addEventListener("click", async function () {
           try {
@@ -211,10 +288,22 @@
           setTimeout(() => { if (label) label.textContent = "Copy Template"; }, 2200);
         });
       }
-      // Save any edits made on this page so they carry straight into the portal application form
+
+      // Save edits for signed-out visitors before redirecting to login -> portal
       document.querySelectorAll("[data-save-draft]").forEach(function (link) {
-        link.addEventListener("click", function () {
+        link.addEventListener("click", function (e) {
           if (!box) return;
+          if (isUnfilled()) {
+            // Sidebar "Apply for Service" scrolls smoothly to the form instead of submitting empty
+            if (link.closest("aside")) {
+              e.preventDefault();
+              showError();
+              return;
+            }
+            e.preventDefault();
+            showError();
+            return;
+          }
           const slug = link.getAttribute("data-save-draft");
           try {
             sessionStorage.setItem("lukexx_draft_" + slug, box.value);

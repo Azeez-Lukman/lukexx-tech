@@ -111,6 +111,18 @@ def service_detail_view(request, slug: str):
         requirements=service.get("requirements", []),
         documents=service.get("documents", []),
     )
+    user_businesses = []
+    if request.user.is_authenticated:
+        from apps.businesses.models import BusinessProfile
+        from apps.clients.models import ClientProfile
+
+        profile = ClientProfile.objects.filter(user=request.user).first()
+        if profile:
+            user_businesses = [
+                {"id": str(b.id), "name": b.business_name, "status": b.get_registration_status_display()}
+                for b in BusinessProfile.objects.filter(client=profile)
+            ]
+
     related = [s for s in category.get("services", []) if s["slug"] != slug][:3]
     return render(
         request,
@@ -119,6 +131,7 @@ def service_detail_view(request, slug: str):
             "category": category,
             "service": service,
             "requirements_template": requirements_template,
+            "user_businesses": user_businesses,
             "related_services": related,
         },
     )

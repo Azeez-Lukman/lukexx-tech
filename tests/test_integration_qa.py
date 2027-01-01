@@ -834,7 +834,27 @@ class LukexxIntegrationQATests(TestCase):
         self.assertContains(form_resp, "PERSONAL DETAILS")
         self.assertContains(form_resp, "NIN Card")
 
-        # Submitting after editing creates the application cleanly
+        # Submitting empty or unmodified blank template MUST be blocked!
+        from apps.services.models import ServiceRequirement
+        from apps.services.utils import build_requirements_template
+
+        svc = Service.objects.prefetch_related("requirements").get(slug=slug)
+        reqs = list(svc.requirements.all())
+        blank_tpl = build_requirements_template(
+            title=svc.name,
+            requirements=[r.label for r in reqs if r.requirement_type == ServiceRequirement.RequirementType.ELIGIBILITY],
+            documents=[r.label for r in reqs if r.requirement_type == ServiceRequirement.RequirementType.DOCUMENT],
+        )
+        apps_before = ServiceApplication.objects.count()
+        blocked_empty = self.client.post(reverse("portal:new_application"), {"service": slug, "details": ""})
+        self.assertEqual(blocked_empty.status_code, 200)
+        self.assertContains(blocked_empty, "Please fill in the required details")
+        blocked_blank = self.client.post(reverse("portal:new_application"), {"service": slug, "details": blank_tpl})
+        self.assertEqual(blocked_blank.status_code, 200)
+        self.assertContains(blocked_blank, "Please fill in the required details")
+        self.assertEqual(ServiceApplication.objects.count(), apps_before)
+
+        # Submitting after editing creates the application cleanly (1-step from public page too!)
         submit_resp = self.client.post(
             reverse("portal:new_application"),
             {
@@ -844,6 +864,11 @@ class LukexxIntegrationQATests(TestCase):
         )
         self.assertEqual(submit_resp.status_code, 302)
         self.assertIn("/portal/applications/LKX-", submit_resp["Location"])
+
+        # Signed-in public service page renders inline 1-step form with file upload
+        signed_pub = self.client.get(reverse("public:service_detail", args=[slug]))
+        self.assertContains(signed_pub, 'id="service-apply-form"')
+        self.assertContains(signed_pub, 'name="documents"')
 
         # Logged-out client logging in with ?next= returns directly to the service form
         self.client.logout()
