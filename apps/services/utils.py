@@ -7,20 +7,30 @@ def build_requirements_template(
     requirements: list[str] | None = None,
     documents: list[str] | None = None,
 ) -> str:
-    """Build a clean, copy-ready and editable submission template for any service."""
+    """Build a clean, copy-ready and editable template with one detail per line."""
     lines: list[str] = [f"=== {title.upper()} ===", ""]
 
     reqs = [r.strip() for r in (requirements or []) if r and r.strip()]
     if reqs:
-        lines.append("REQUIRED DETAILS:")
-        for idx, req in enumerate(reqs, start=1):
-            lines.append(f"{idx}. {req}")
-            lines.append("   Answer: ")
+        counter = 0
+        for req in reqs:
+            # Lines starting with "#" are section headings (no number, blank line before)
+            if req.startswith("#"):
+                if lines and lines[-1] != "":
+                    lines.append("")
+                lines.append(req.lstrip("#").strip())
+                lines.append("")
+                continue
+            counter += 1
+            if req.endswith(":"):
+                lines.append(f"{counter}. {req} ")
+            else:
+                lines.append(f"{counter}. {req}: ")
         lines.append("")
 
     docs = [d.strip() for d in (documents or []) if d and d.strip()]
     if docs:
-        lines.append("DOCUMENTS TO UPLOAD:")
+        lines.append("SUPPORTING DOCUMENTS TO UPLOAD:")
         for doc in docs:
             lines.append(f"- [ ] {doc}")
         lines.append("")

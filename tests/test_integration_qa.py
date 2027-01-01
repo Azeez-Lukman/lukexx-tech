@@ -831,7 +831,7 @@ class LukexxIntegrationQATests(TestCase):
         form_resp = self.client.get(target_url)
         self.assertEqual(form_resp.status_code, 200)
         self.assertContains(form_resp, f'value="{slug}" selected')
-        self.assertContains(form_resp, "REQUIRED DETAILS:")
+        self.assertContains(form_resp, "PERSONAL DETAILS")
         self.assertContains(form_resp, "NIN Card")
 
         # Submitting after editing creates the application cleanly
