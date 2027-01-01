@@ -91,23 +91,29 @@ SERVICE_CATEGORIES = [
             {
                 "slug": "ngo-foundation-registration",
                 "title": "NGO & Foundation Registration",
-                "summary": "Assistance with registering Incorporated Trustees, NGOs, foundations and associations.",
+                "summary": "Register NGOs, NPOs, foundations, clubs, associations and religious organisations as Incorporated Trustees.",
                 "description": (
-                    "Structured registration support for non-profit organisations, community initiatives, "
-                    "faith-based bodies and foundations."
+                    "Structured CAC Incorporated Trustees registration support for NGOs, non-profit organisations (NPOs), "
+                    "foundations, clubs, associations, community initiatives and religious organisations. "
+                    "We guide you through name reservation, trustee documentation, mandatory newspaper publications and filing follow-up."
                 ),
                 "benefits": [
-                    "Clear checklist covering trustees and constitutional documents",
-                    "Guided preparation and submission follow-up",
+                    "Clear checklist covering organisation details and Board of Trustees",
+                    "Guidance on mandatory national newspaper publications and governing constitution",
+                    "Step-by-step progress tracking inside your Client Portal",
                 ],
                 "requirements": [
-                    "Proposed organisation name and aims/objectives",
-                    "Details of trustees and executive members",
-                    "Approved constitution and meeting minutes",
+                    "Three (3) proposed organisation names in order of priority",
+                    "Clear Aims & Objectives of the organisation",
+                    "Official registered address, official email address, and official phone number",
+                    "Board of Trustee Members (minimum of 2): Full name, Date of birth, Email address, Phone number, Home address, and Designation (e.g. Chairman, Secretary, etc.)",
+                    "Note: Incorporated Trustees registration under CAMA also requires two national newspaper publications (statutory public notice for objections)",
                 ],
                 "documents": [
-                    "Valid photo IDs and passport photographs of trustees",
-                    "Signed trustee declarations and constitution",
+                    "Valid Means of ID for each Trustee (clear photo or scan)",
+                    "Passport photograph for each Trustee",
+                    "Signature specimen for each Trustee (signed on plain paper, clear photo or scan)",
+                    "Adopted constitution and meeting minutes (guided during processing where needed)",
                 ],
                 "pricing_label": "Custom quotation",
             },
