@@ -973,3 +973,18 @@ class LukexxIntegrationQATests(TestCase):
         # ?new=1 shows a fresh form again
         new_form_page = self.client.get(f"{service_url}?new=1")
         self.assertContains(new_form_page, 'id="service-apply-form"')
+
+    def test_post_registration_interactive_sub_service_picker(self):
+        url = reverse("public:service_detail", args=["post-registration-changes"])
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Choose Filing Type")
+        self.assertContains(resp, "Change of Name")
+        self.assertContains(resp, "Increase in Share Capital")
+        self.assertContains(resp, "Change of Trustees (NGO)")
+        self.assertContains(resp, "Upgrade Business Name → LTD")
+
+        # Deep-linking ?type=change-of-address pre-selects that exact template
+        addr_resp = self.client.get(f"{url}?type=change-of-address")
+        self.assertEqual(addr_resp.status_code, 200)
+        self.assertContains(addr_resp, "NEW ADDRESS")

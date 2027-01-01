@@ -130,11 +130,36 @@ def service_detail_view(request, slug: str):
             "benefits": (service or {}).get("benefits", []),
         }
 
-    requirements_template = build_requirements_template(
-        title=service["title"],
-        requirements=service.get("requirements", []),
-        documents=service.get("documents", []),
-    )
+    import json
+    raw_sub_services = (service or {}).get("sub_services") or []
+    sub_services = []
+    for sub in raw_sub_services:
+        sub_services.append(
+            {
+                "slug": sub["slug"],
+                "title": sub["title"],
+                "summary": sub.get("summary", ""),
+                "documents": sub.get("documents", []),
+                "template": build_requirements_template(
+                    title=f"{service['title']} — {sub['title']}",
+                    requirements=sub.get("requirements", []),
+                    documents=sub.get("documents", []),
+                ),
+            }
+        )
+
+    selected_sub = None
+    if sub_services:
+        requested_sub = (request.GET.get("type") or "").strip()
+        selected_sub = next((s for s in sub_services if s["slug"] == requested_sub), sub_services[0])
+        requirements_template = selected_sub["template"]
+        service = {**service, "documents": selected_sub["documents"]}
+    else:
+        requirements_template = build_requirements_template(
+            title=service["title"],
+            requirements=service.get("requirements", []),
+            documents=service.get("documents", []),
+        )
 
     user_businesses = []
     active_app = None
@@ -197,6 +222,9 @@ def service_detail_view(request, slug: str):
             "category": category,
             "service": service,
             "requirements_template": requirements_template,
+            "sub_services": sub_services,
+            "selected_sub_slug": selected_sub["slug"] if selected_sub else "",
+            "sub_services_json": json.dumps(sub_services),
             "user_businesses": user_businesses,
             "active_app": active_app,
             "active_app_tone": _status_tone(active_app.status) if active_app else "neutral",
