@@ -329,18 +329,16 @@
       <aside class="lg:col-span-4">
         <div class="sticky top-24 overflow-hidden rounded-2xl border border-[#232730] bg-[#17191E] p-6 text-white sm:p-7">
           <div class="absolute inset-x-0 top-0 h-1 bg-[#D1AE6B]"></div>
-          <p class="font-heading text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
+          <p id="sidebar-price-heading" class="font-heading text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
             {% if service.is_fixed_price %}Price{% else %}Pricing{% endif %}
           </p>
-          <p class="mt-2 font-heading {% if service.is_fixed_price %}text-3xl font-bold{% else %}text-lg font-semibold{% endif %} leading-snug text-white">
+          <p id="sidebar-price-value" class="mt-2 font-heading {% if service.is_fixed_price %}text-3xl font-bold{% else %}text-lg font-semibold{% endif %} leading-snug text-white">
             {{ service.pricing_label }}
           </p>
-          {% if service.delivery_note %}
-            <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#D1AE6B]">
-              <i data-lucide="clock" class="h-3.5 w-3.5" aria-hidden="true"></i>
-              {{ service.delivery_note }}
-            </p>
-          {% endif %}
+          <p id="sidebar-delivery-note" class="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#D1AE6B] {% if not service.delivery_note %}hidden{% endif %}">
+            <i data-lucide="clock" class="h-3.5 w-3.5" aria-hidden="true"></i>
+            <span id="sidebar-delivery-text">{{ service.delivery_note }}</span>
+          </p>
           <p class="mt-2 text-xs leading-relaxed text-[#C4C6CB]">
             Simple, clear process. We confirm everything before work begins.
           </p>
@@ -457,6 +455,28 @@
             blankTemplate = norm(sub.template);
             if (errBox) errBox.classList.add("hidden");
             renderDocSlots(sub.documents || []);
+
+            // Update sidebar price & delivery timeline for the selected filing
+            const priceHeading = document.getElementById("sidebar-price-heading");
+            const priceVal = document.getElementById("sidebar-price-value");
+            const delivWrap = document.getElementById("sidebar-delivery-note");
+            const delivText = document.getElementById("sidebar-delivery-text");
+            if (priceHeading) priceHeading.textContent = sub.is_fixed_price ? "Price" : "Pricing";
+            if (priceVal) {
+              priceVal.textContent = sub.pricing_label || "Consultation First";
+              priceVal.classList.toggle("text-3xl", !!sub.is_fixed_price);
+              priceVal.classList.toggle("font-bold", !!sub.is_fixed_price);
+              priceVal.classList.toggle("text-lg", !sub.is_fixed_price);
+              priceVal.classList.toggle("font-semibold", !sub.is_fixed_price);
+            }
+            if (delivWrap && delivText) {
+              if (sub.delivery_note) {
+                delivText.textContent = sub.delivery_note;
+                delivWrap.classList.remove("hidden");
+              } else {
+                delivWrap.classList.add("hidden");
+              }
+            }
 
             // Smoothly take the user straight to the Requirements field ready to type
             box.scrollIntoView({ behavior: "smooth", block: "center" });

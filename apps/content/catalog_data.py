@@ -251,6 +251,9 @@ SERVICE_CATEGORIES = [
                         "slug": "change-of-name",
                         "title": "Change of Name",
                         "summary": "Update a registered business, company or NGO name.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# ENTITY DETAILS",
                             "Current Registered Name",
@@ -272,6 +275,9 @@ SERVICE_CATEGORIES = [
                         "slug": "change-of-address",
                         "title": "Change of Address",
                         "summary": "Update your registered office or business address.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# ENTITY DETAILS",
                             "Registered Name",
@@ -294,6 +300,9 @@ SERVICE_CATEGORIES = [
                         "slug": "change-of-directors",
                         "title": "Add / Remove / Update Director(s)",
                         "summary": "Appoint, remove or update company director details.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# COMPANY DETAILS",
                             "Registered Company Name",
@@ -319,6 +328,9 @@ SERVICE_CATEGORIES = [
                         "slug": "change-of-objectives",
                         "title": "Change of Objectives / Nature of Business",
                         "summary": "Update business activities or memorandum objects.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# ENTITY DETAILS",
                             "Registered Name",
@@ -340,6 +352,9 @@ SERVICE_CATEGORIES = [
                         "slug": "increase-share-capital",
                         "title": "Increase in Share Capital",
                         "summary": "Raise your company's authorised share capital.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# COMPANY DETAILS",
                             "Registered Company Name",
@@ -359,6 +374,9 @@ SERVICE_CATEGORIES = [
                         "slug": "allotment-transfer-shares",
                         "title": "Allotment / Transfer of Shares",
                         "summary": "Issue new shares or transfer ownership between shareholders.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# COMPANY DETAILS",
                             "Registered Company Name",
@@ -381,6 +399,9 @@ SERVICE_CATEGORIES = [
                         "slug": "change-of-secretary",
                         "title": "Change / Appoint Company Secretary",
                         "summary": "Appoint, replace or update your company secretary.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# COMPANY DETAILS",
                             "Registered Company Name",
@@ -402,6 +423,9 @@ SERVICE_CATEGORIES = [
                         "slug": "change-of-trustees",
                         "title": "Change of Trustees (NGO)",
                         "summary": "Add, remove or replace trustees for NGOs & associations.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# ORGANISATION DETAILS",
                             "Registered NGO / Association Name",
@@ -426,6 +450,9 @@ SERVICE_CATEGORIES = [
                         "slug": "upgrade-bn-to-ltd",
                         "title": "Upgrade Business Name → LTD",
                         "summary": "Re-register an existing Business Name as a Limited Company.",
+                        "pricing_label": "Consultation First",
+                        "is_fixed_price": False,
+                        "delivery_note": "",
                         "requirements": [
                             "# EXISTING BUSINESS NAME",
                             "Current Business Name",

@@ -139,6 +139,9 @@ def service_detail_view(request, slug: str):
                 "slug": sub["slug"],
                 "title": sub["title"],
                 "summary": sub.get("summary", ""),
+                "pricing_label": sub.get("pricing_label", "Consultation First"),
+                "is_fixed_price": bool(sub.get("is_fixed_price", False)),
+                "delivery_note": sub.get("delivery_note", ""),
                 "documents": sub.get("documents", []),
                 "template": build_requirements_template(
                     title=f"{service['title']} — {sub['title']}",
@@ -153,7 +156,13 @@ def service_detail_view(request, slug: str):
         requested_sub = (request.GET.get("type") or "").strip()
         selected_sub = next((s for s in sub_services if s["slug"] == requested_sub), sub_services[0])
         requirements_template = selected_sub["template"]
-        service = {**service, "documents": selected_sub["documents"]}
+        service = {
+            **service,
+            "documents": selected_sub["documents"],
+            "pricing_label": selected_sub["pricing_label"],
+            "is_fixed_price": selected_sub["is_fixed_price"],
+            "delivery_note": selected_sub["delivery_note"] or service.get("delivery_note", ""),
+        }
     else:
         requirements_template = build_requirements_template(
             title=service["title"],
