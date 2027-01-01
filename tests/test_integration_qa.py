@@ -729,3 +729,88 @@ class LukexxIntegrationQATests(TestCase):
                 os.environ["RESEND_API_KEY"] = old_resend
             if old_brevo is not None:
                 os.environ["BREVO_API_KEY"] = old_brevo
+
+    def test_admin_service_pricing_and_requirements_sync_to_public(self):
+        from apps.services.models import ServiceRequirement
+
+        svc = self.service
+        edit_url = reverse("manage:service_edit", args=[svc.slug])
+
+        # Client must NOT access admin service management
+        self.client.force_login(self.client_a_user)
+        resp = self.client.get(edit_url)
+        self.assertIn(resp.status_code, {302, 403})
+
+        # Staff sets fixed price tag & delivery timeline
+        self.client.force_login(self.staff_user)
+        self.client.post(
+            edit_url,
+            {
+                "action": "save_service",
+                "name": svc.name,
+                "category": str(svc.category_id),
+                "pricing_model": Service.PricingModel.FIXED,
+                "base_price": "25000.00",
+                "currency": "NGN",
+                "expected_delivery_note": "5–10 working days",
+                "summary": svc.summary,
+                "description": svc.description,
+                "is_active": "1",
+            },
+        )
+        svc.refresh_from_db()
+        self.assertEqual(svc.base_price, Decimal("25000.00"))
+        self.assertEqual(svc.pricing_model, Service.PricingModel.FIXED)
+
+        # Staff adds requirement & required document
+        self.client.post(
+            edit_url,
+            {
+                "action": "add_requirement",
+                "requirement_type": ServiceRequirement.RequirementType.ELIGIBILITY,
+                "label": "Two proposed business names",
+                "is_mandatory": "1",
+            },
+        )
+        self.client.post(
+            edit_url,
+            {
+                "action": "add_requirement",
+                "requirement_type": ServiceRequirement.RequirementType.DOCUMENT,
+                "label": "Valid Government-Issued ID",
+                "is_mandatory": "1",
+            },
+        )
+
+        # Public service detail page immediately reflects live DB price, delivery & reqs
+        pub_resp = self.client.get(reverse("public:service_detail", args=[svc.slug]))
+        self.assertEqual(pub_resp.status_code, 200)
+        self.assertContains(pub_resp, "₦25,000.00")
+        self.assertContains(pub_resp, "5–10 working days")
+        self.assertContains(pub_resp, "Two proposed business names")
+        self.assertContains(pub_resp, "Valid Government-Issued ID")
+
+        # Delete a requirement cleanly
+        req = svc.requirements.filter(label="Two proposed business names").first()
+        self.assertIsNotNone(req)
+        self.client.post(
+            edit_url,
+            {"action": "delete_requirement", "requirement_id": str(req.id)},
+        )
+        self.assertFalse(ServiceRequirement.objects.filter(id=req.id).exists())
+
+        # Create a brand new service from Admin UI
+        self.client.post(
+            reverse("manage:services"),
+            {
+                "action": "create_service",
+                "category": str(self.category.id),
+                "name": "Express Filing Review",
+                "pricing_model": Service.PricingModel.CUSTOM_QUOTE,
+                "summary": "Priority review of business registration filings.",
+            },
+        )
+        self.assertTrue(Service.objects.filter(slug="express-filing-review").exists())
+        self.assertTrue(AuditLog.objects.filter(action="service.updated").exists())
+        self.assertTrue(AuditLog.objects.filter(action="service.requirement_added").exists())
+        self.assertTrue(AuditLog.objects.filter(action="service.requirement_deleted").exists())

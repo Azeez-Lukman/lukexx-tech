@@ -21,7 +21,7 @@ from apps.documents.services import review_document
 from apps.notifications.services import notify_user
 from apps.payments.models import Invoice, Payment
 from apps.payments.services import verify_manual_payment
-from apps.services.models import ServiceCategory
+from apps.services.models import Service, ServiceCategory, ServiceRequirement
 from apps.support.models import SupportMessage, SupportTicket
 
 from .services import export_rows_to_csv, get_admin_summary_metrics
@@ -85,13 +85,251 @@ def clients_view(request):
     return render(request, "admin_dashboard/clients.html", {"clients": qs[:50], "query": q})
 
 
+def _format_price_tag(service: Service) -> str:
+    if service.pricing_model == Service.PricingModel.FIXED and service.base_price is not None:
+        symbol = "₦" if service.currency == "NGN" else f"{service.currency} "
+        return f"{symbol}{service.base_price:,.2f}"
+    return service.get_pricing_model_display()
+
+
 @staff_required()
 def services_view(request):
-    categories = [
-        {"title": c.name, "slug": c.slug, "count": c.services.count()}
-        for c in ServiceCategory.objects.prefetch_related("services")
-    ]
-    return render(request, "admin_dashboard/services.html", {"categories": categories})
+    from decimal import Decimal, InvalidOperation
+
+    if request.method == "POST":
+        action = (request.POST.get("action") or "").strip()
+        if action == "create_service":
+            category_id = request.POST.get("category")
+            name = (request.POST.get("name") or "").strip()
+            slug = slugify((request.POST.get("slug") or name).strip())
+            summary = (request.POST.get("summary") or "").strip()
+            description = (request.POST.get("description") or summary or name).strip()
+            pricing_model = (request.POST.get("pricing_model") or Service.PricingModel.CONSULTATION_FIRST).strip()
+            raw_price = (request.POST.get("base_price") or "").strip()
+            currency = (request.POST.get("currency") or "NGN").strip().upper()[:3]
+            delivery = (request.POST.get("expected_delivery_note") or "").strip()
+
+            category = ServiceCategory.objects.filter(id=category_id).first()
+            if not category or not name or not slug:
+                messages.error(request, "Category, service name and slug are required.")
+                return redirect("manage:services")
+            if Service.objects.filter(slug=slug).exists():
+                messages.error(request, f"A service with slug '{slug}' already exists.")
+                return redirect("manage:services")
+
+            base_price = None
+            if raw_price:
+                try:
+                    base_price = Decimal(raw_price)
+                    if base_price < 0:
+                        raise InvalidOperation
+                except InvalidOperation:
+                    messages.error(request, "Base price must be a valid non-negative number.")
+                    return redirect("manage:services")
+
+            if pricing_model not in dict(Service.PricingModel.choices):
+                pricing_model = Service.PricingModel.CONSULTATION_FIRST
+
+            svc = Service.objects.create(
+                category=category,
+                name=name,
+                slug=slug,
+                summary=summary,
+                description=description,
+                pricing_model=pricing_model,
+                base_price=base_price,
+                currency=currency or "NGN",
+                expected_delivery_note=delivery,
+                is_active=True,
+            )
+            log_audit_event(
+                action="service.created",
+                entity_type="Service",
+                entity_id=svc.id,
+                actor=request.user,
+                request=request,
+                metadata={"slug": svc.slug, "pricing_model": svc.pricing_model},
+            )
+            messages.success(request, f"Service '{svc.name}' created. You can now add its requirements and documents.")
+            return redirect("manage:service_edit", slug=svc.slug)
+
+    cat_filter = (request.GET.get("category") or "all").strip()
+    all_categories = list(ServiceCategory.objects.prefetch_related("services__requirements"))
+
+    categories_payload = []
+    for c in all_categories:
+        if cat_filter != "all" and c.slug != cat_filter:
+            continue
+        services_list = []
+        for s in c.services.all():
+            reqs = list(s.requirements.all())
+            elig_count = sum(1 for r in reqs if r.requirement_type == ServiceRequirement.RequirementType.ELIGIBILITY)
+            doc_count = sum(1 for r in reqs if r.requirement_type == ServiceRequirement.RequirementType.DOCUMENT)
+            services_list.append(
+                {
+                    "obj": s,
+                    "price_tag": _format_price_tag(s),
+                    "is_priced": s.pricing_model == Service.PricingModel.FIXED and s.base_price is not None,
+                    "elig_count": elig_count,
+                    "doc_count": doc_count,
+                }
+            )
+        categories_payload.append({"obj": c, "services": services_list})
+
+    return render(
+        request,
+        "admin_dashboard/services.html",
+        {
+            "categories": categories_payload,
+            "all_categories": all_categories,
+            "cat_filter": cat_filter,
+            "pricing_choices": Service.PricingModel.choices,
+        },
+    )
+
+
+@staff_required()
+def service_edit_view(request, slug: str):
+    from decimal import Decimal, InvalidOperation
+
+    service = get_object_or_404(Service.objects.select_related("category"), slug=slug)
+
+    if request.method == "POST":
+        action = (request.POST.get("action") or "save_service").strip()
+
+        if action == "save_service":
+            name = (request.POST.get("name") or "").strip()
+            category_id = request.POST.get("category")
+            summary = (request.POST.get("summary") or "").strip()
+            description = (request.POST.get("description") or "").strip()
+            pricing_model = (request.POST.get("pricing_model") or service.pricing_model).strip()
+            raw_price = (request.POST.get("base_price") or "").strip()
+            currency = (request.POST.get("currency") or "NGN").strip().upper()[:3]
+            delivery = (request.POST.get("expected_delivery_note") or "").strip()
+            requires_biz = request.POST.get("requires_business_profile") == "1"
+            is_active = request.POST.get("is_active") == "1"
+            try:
+                display_order = max(0, int(request.POST.get("display_order") or 0))
+            except ValueError:
+                display_order = service.display_order
+
+            if not name:
+                messages.error(request, "Service name is required.")
+                return redirect("manage:service_edit", slug=service.slug)
+
+            base_price = None
+            if raw_price:
+                try:
+                    base_price = Decimal(raw_price)
+                    if base_price < 0:
+                        raise InvalidOperation
+                except InvalidOperation:
+                    messages.error(request, "Base price must be a valid non-negative number.")
+                    return redirect("manage:service_edit", slug=service.slug)
+
+            if pricing_model == Service.PricingModel.FIXED and base_price is None:
+                messages.error(request, "Enter a base price when using Fixed Pricing.")
+                return redirect("manage:service_edit", slug=service.slug)
+
+            category = ServiceCategory.objects.filter(id=category_id).first() or service.category
+            service.category = category
+            service.name = name
+            service.summary = summary
+            service.description = description
+            service.pricing_model = pricing_model if pricing_model in dict(Service.PricingModel.choices) else service.pricing_model
+            service.base_price = base_price
+            service.currency = currency or "NGN"
+            service.expected_delivery_note = delivery
+            service.requires_business_profile = requires_biz
+            service.is_active = is_active
+            service.display_order = display_order
+            service.save()
+
+            log_audit_event(
+                action="service.updated",
+                entity_type="Service",
+                entity_id=service.id,
+                actor=request.user,
+                request=request,
+                metadata={
+                    "slug": service.slug,
+                    "pricing_model": service.pricing_model,
+                    "base_price": str(service.base_price) if service.base_price is not None else None,
+                    "is_active": service.is_active,
+                },
+            )
+            messages.success(request, f"Saved changes for '{service.name}'.")
+            return redirect("manage:service_edit", slug=service.slug)
+
+        if action == "add_requirement":
+            req_type = (request.POST.get("requirement_type") or ServiceRequirement.RequirementType.ELIGIBILITY).strip()
+            if req_type not in dict(ServiceRequirement.RequirementType.choices):
+                req_type = ServiceRequirement.RequirementType.ELIGIBILITY
+            label = (request.POST.get("label") or "").strip()
+            req_desc = (request.POST.get("description") or "").strip()
+            is_mandatory = request.POST.get("is_mandatory") == "1"
+            try:
+                order = max(0, int(request.POST.get("display_order") or 0))
+            except ValueError:
+                order = 0
+
+            if not label:
+                messages.error(request, "Requirement label is required.")
+                return redirect("manage:service_edit", slug=service.slug)
+
+            req = ServiceRequirement.objects.create(
+                service=service,
+                requirement_type=req_type,
+                label=label,
+                description=req_desc,
+                is_mandatory=is_mandatory,
+                display_order=order,
+            )
+            log_audit_event(
+                action="service.requirement_added",
+                entity_type="ServiceRequirement",
+                entity_id=req.id,
+                actor=request.user,
+                request=request,
+                metadata={"service_slug": service.slug, "type": req.requirement_type},
+            )
+            messages.success(request, "Requirement added.")
+            return redirect("manage:service_edit", slug=service.slug)
+
+        if action == "delete_requirement":
+            req_id = request.POST.get("requirement_id")
+            req = ServiceRequirement.objects.filter(id=req_id, service=service).first()
+            if req:
+                req.delete()
+                log_audit_event(
+                    action="service.requirement_deleted",
+                    entity_type="ServiceRequirement",
+                    entity_id=req_id,
+                    actor=request.user,
+                    request=request,
+                    metadata={"service_slug": service.slug},
+                )
+                messages.success(request, "Requirement removed.")
+            return redirect("manage:service_edit", slug=service.slug)
+
+    eligibility_reqs = service.requirements.filter(
+        requirement_type=ServiceRequirement.RequirementType.ELIGIBILITY
+    )
+    document_reqs = service.requirements.filter(
+        requirement_type=ServiceRequirement.RequirementType.DOCUMENT
+    )
+    return render(
+        request,
+        "admin_dashboard/service_edit.html",
+        {
+            "service": service,
+            "price_tag": _format_price_tag(service),
+            "categories": ServiceCategory.objects.all(),
+            "pricing_choices": Service.PricingModel.choices,
+            "eligibility_reqs": eligibility_reqs,
+            "document_reqs": document_reqs,
+        },
+    )
 
 
 @staff_required()

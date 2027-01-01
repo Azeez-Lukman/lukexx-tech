@@ -1,20 +1,140 @@
 {% extends "admin_dashboard/admin_base.html" %}
-{% block title %}Services &amp; Applications — Lukexx Admin{% endblock %}
-{% block page_heading %}Services &amp; Applications{% endblock %}
+{% block title %}Services &amp; Pricing — Lukexx Admin{% endblock %}
+{% block page_heading %}Services &amp; Pricing{% endblock %}
 {% block admin_content %}
-  <div class="flex flex-wrap gap-2 border-b border-[#E8E8E8] pb-4 dark:border-[#1E222B]">
-    <a href="{% url 'manage:services' %}" class="btn-charcoal text-xs">Service Catalogue</a>
-    <a href="{% url 'manage:applications' %}" class="btn-outline text-xs">Applications Queue</a>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E8E8] pb-4 dark:border-[#1E222B]">
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'manage:services' %}" class="btn-charcoal text-xs">Service Catalogue</a>
+      <a href="{% url 'manage:applications' %}" class="btn-outline text-xs">Applications Queue</a>
+    </div>
+    <button type="button" data-toggle-panel="new-service-panel" class="btn-primary text-xs">
+      <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+      New Service
+    </button>
   </div>
-  <div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-    {% for cat in categories %}
-      <div class="card-surface flex flex-col justify-between">
-        <div>
-          <p class="font-heading text-base font-semibold text-[#17191E] dark:text-white">{{ cat.title }}</p>
-          <p class="mt-1 text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ cat.count }} configured services</p>
-        </div>
-        <a href="{% url 'public:services' %}#{{ cat.slug }}" class="btn-outline mt-4 text-xs">View Public Category</a>
+
+  <!-- Collapsible Create Service Form -->
+  <form id="new-service-panel" method="post" class="card-surface mt-5 hidden space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create_service">
+    <div class="flex items-center justify-between border-b border-[#E8E8E8] pb-3 dark:border-[#232730]">
+      <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">Add New Service</h2>
+      <button type="button" data-toggle-panel="new-service-panel" aria-label="Close form" class="text-[#5B606B] hover:text-[#17191E] dark:text-[#9CA0A8]">
+        <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div>
+        <label for="id_new_cat" class="form-label text-xs">Category *</label>
+        <select id="id_new_cat" name="category" required class="form-input">
+          {% for c in all_categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
       </div>
+      <div>
+        <label for="id_new_name" class="form-label text-xs">Service Name *</label>
+        <input id="id_new_name" name="name" type="text" required class="form-input" placeholder="e.g. Company Registration (LTD)">
+      </div>
+      <div>
+        <label for="id_new_slug" class="form-label text-xs">URL Slug (auto if blank)</label>
+        <input id="id_new_slug" name="slug" type="text" class="form-input font-mono text-xs" placeholder="company-registration">
+      </div>
+      <div>
+        <label for="id_new_pm" class="form-label text-xs">Pricing Model</label>
+        <select id="id_new_pm" name="pricing_model" class="form-input">
+          {% for val, label in pricing_choices %}
+            <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="id_new_price" class="form-label text-xs">Base Price (optional)</label>
+        <input id="id_new_price" name="base_price" type="number" step="0.01" min="0" class="form-input" placeholder="e.g. 25000.00">
+      </div>
+      <div>
+        <label for="id_new_delivery" class="form-label text-xs">Estimated Delivery</label>
+        <input id="id_new_delivery" name="expected_delivery_note" type="text" class="form-input" placeholder="e.g. 5–10 working days">
+      </div>
+    </div>
+    <div>
+      <label for="id_new_summary" class="form-label text-xs">Short Summary</label>
+      <input id="id_new_summary" name="summary" type="text" class="form-input" placeholder="One-line overview shown on service cards">
+    </div>
+    <div>
+      <label for="id_new_desc" class="form-label text-xs">Full Description</label>
+      <textarea id="id_new_desc" name="description" rows="2" class="form-input" placeholder="Detailed scope of what this service covers..."></textarea>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="submit" class="btn-primary text-xs" data-loading-text="Creating...">Create Service</button>
+      <button type="button" data-toggle-panel="new-service-panel" class="btn-outline text-xs">Cancel</button>
+    </div>
+  </form>
+
+  <!-- Category Filter Tabs -->
+  <div class="mt-5 flex flex-wrap gap-2">
+    <a
+      href="{% url 'manage:services' %}"
+      class="inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors {% if cat_filter == 'all' %}border-[#C6A15B] bg-[#C6A15B]/15 text-[#8A6A28] dark:border-[#D1AE6B] dark:text-[#D1AE6B]{% else %}border-[#E8E8E8] bg-white text-[#4B505A] hover:border-[#C6A15B]/50 dark:border-[#232730] dark:bg-[#12151C] dark:text-[#C4C6CB]{% endif %}"
+    >
+      All Categories
+    </a>
+    {% for c in all_categories %}
+      <a
+        href="{% url 'manage:services' %}?category={{ c.slug }}"
+        class="inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors {% if cat_filter == c.slug %}border-[#C6A15B] bg-[#C6A15B]/15 text-[#8A6A28] dark:border-[#D1AE6B] dark:text-[#D1AE6B]{% else %}border-[#E8E8E8] bg-white text-[#4B505A] hover:border-[#C6A15B]/50 dark:border-[#232730] dark:bg-[#12151C] dark:text-[#C4C6CB]{% endif %}"
+      >
+        {{ c.name }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <!-- Grouped Service Tables -->
+  <div class="mt-6 space-y-6">
+    {% for group in categories %}
+      <section class="card-surface overflow-hidden p-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E8E8] px-5 py-4 dark:border-[#232730]">
+          <div>
+            <h2 class="font-heading text-base font-semibold text-[#17191E] dark:text-white">{{ group.obj.name }}</h2>
+            <p class="text-xs text-[#5B606B] dark:text-[#9CA0A8]">{{ group.services|length }} service{{ group.services|length|pluralize }}</p>
+          </div>
+          <a href="{% url 'public:services' %}#{{ group.obj.slug }}" class="text-xs font-medium text-[#8A6A28] hover:underline dark:text-[#D1AE6B]">
+            View Public Category &rarr;
+          </a>
+        </div>
+
+        <div class="divide-y divide-[#E8E8E8] dark:divide-[#232730]">
+          {% for item in group.services %}
+            <div class="flex flex-col justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[#F7F7F8] dark:hover:bg-[#171B24] sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="{% url 'manage:service_edit' item.obj.slug %}" class="text-sm font-semibold text-[#17191E] hover:text-[#8A6A28] dark:text-white dark:hover:text-[#D1AE6B]">
+                    {{ item.obj.name }}
+                  </a>
+                  {% if not item.obj.is_active %}
+                    {% include "components/status_badge.html" with label="Inactive" tone="neutral" %}
+                  {% endif %}
+                </div>
+                <p class="mt-0.5 text-xs text-[#5B606B] dark:text-[#9CA0A8]">
+                  {{ item.elig_count }} requirement{{ item.elig_count|pluralize }} · {{ item.doc_count }} doc{{ item.doc_count|pluralize }}
+                  {% if item.obj.expected_delivery_note %} · Delivery: {{ item.obj.expected_delivery_note }}{% endif %}
+                </p>
+              </div>
+              <div class="flex shrink-0 items-center gap-3">
+                <span class="rounded-lg border px-2.5 py-1 text-xs font-semibold {% if item.is_priced %}border-[#C6A15B]/40 bg-[#C6A15B]/10 text-[#8A6A28] dark:text-[#D1AE6B]{% else %}border-[#E8E8E8] bg-[#F7F7F8] text-[#5B606B] dark:border-[#232730] dark:bg-[#0B0D11] dark:text-[#9CA0A8]{% endif %}">
+                  {{ item.price_tag }}
+                </span>
+                <a href="{% url 'manage:service_edit' item.obj.slug %}" class="inline-flex items-center gap-1 rounded-lg border border-[#E8E8E8] px-2.5 py-1.5 text-xs font-medium text-[#17191E] hover:border-[#C6A15B] dark:border-[#232730] dark:text-white">
+                  <i data-lucide="pencil" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                  Edit
+                </a>
+              </div>
+            </div>
+          {% empty %}
+            <p class="px-5 py-6 text-center text-xs text-[#5B606B] dark:text-[#9CA0A8]">No services in this category yet.</p>
+          {% endfor %}
+        </div>
+      </section>
     {% endfor %}
   </div>
 {% endblock %}

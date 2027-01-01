@@ -53,11 +53,59 @@ def services_view(request):
     )
 
 
+def _format_public_price(db_service) -> tuple[str, bool]:
+    from apps.services.models import Service
+
+    if db_service.pricing_model == Service.PricingModel.FIXED and db_service.base_price is not None:
+        symbol = "₦" if db_service.currency == "NGN" else f"{db_service.currency} "
+        return f"{symbol}{db_service.base_price:,.2f}", True
+    return db_service.get_pricing_model_display(), False
+
+
 def service_detail_view(request, slug: str):
+    from apps.services.models import Service, ServiceRequirement
+
     category, service = get_service_by_slug(slug)
-    if not service:
+    db_service = (
+        Service.objects.select_related("category")
+        .prefetch_related("requirements")
+        .filter(slug=slug, is_active=True)
+        .first()
+    )
+
+    if not service and not db_service:
         raise Http404("Service not found.")
-    related = [s for s in category["services"] if s["slug"] != slug][:3]
+
+    if db_service:
+        price_label, is_fixed_price = _format_public_price(db_service)
+        reqs = list(db_service.requirements.all())
+        db_elig = [r.label for r in reqs if r.requirement_type == ServiceRequirement.RequirementType.ELIGIBILITY]
+        db_docs = [r.label for r in reqs if r.requirement_type == ServiceRequirement.RequirementType.DOCUMENT]
+
+        if not category:
+            category = {
+                "slug": db_service.category.slug,
+                "title": db_service.category.name,
+                "short_title": db_service.category.name,
+                "notice": db_service.category.clarification_notice,
+                "services": [],
+            }
+
+        service = {
+            **(service or {}),
+            "slug": db_service.slug,
+            "title": db_service.name,
+            "summary": db_service.summary or (service or {}).get("summary", ""),
+            "description": db_service.description or (service or {}).get("description", ""),
+            "pricing_label": price_label,
+            "is_fixed_price": is_fixed_price,
+            "delivery_note": db_service.expected_delivery_note,
+            "requirements": db_elig if db_elig else (service or {}).get("requirements", []),
+            "documents": db_docs if db_docs else (service or {}).get("documents", []),
+            "benefits": (service or {}).get("benefits", []),
+        }
+
+    related = [s for s in category.get("services", []) if s["slug"] != slug][:3]
     return render(
         request,
         "public/service_detail.html",

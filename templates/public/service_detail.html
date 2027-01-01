@@ -110,11 +110,17 @@
         <div class="sticky top-24 overflow-hidden rounded-2xl border border-[#232730] bg-[#17191E] p-6 text-white sm:p-7">
           <div class="absolute inset-x-0 top-0 h-1 bg-[#D1AE6B]"></div>
           <p class="font-heading text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D1AE6B]">
-            Pricing Approach
+            {% if service.is_fixed_price %}Starting Fee{% else %}Pricing Approach{% endif %}
           </p>
-          <p class="mt-2 font-heading text-lg font-semibold leading-snug text-white">
+          <p class="mt-2 font-heading {% if service.is_fixed_price %}text-3xl font-bold{% else %}text-lg font-semibold{% endif %} leading-snug text-white">
             {{ service.pricing_label }}
           </p>
+          {% if service.delivery_note %}
+            <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#D1AE6B]">
+              <i data-lucide="clock" class="h-3.5 w-3.5" aria-hidden="true"></i>
+              Estimated delivery: {{ service.delivery_note }}
+            </p>
+          {% endif %}
           <p class="mt-2 text-xs leading-relaxed text-[#C4C6CB]">
             Final fees, timelines and requirements are confirmed clearly before work begins.
           </p>
