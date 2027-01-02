@@ -110,3 +110,39 @@
     @apply inline-flex items-center gap-2 rounded-full border border-[#C6A15B]/40 bg-[#C6A15B]/10 px-3 py-1 text-xs font-semibold tracking-wide text-[#7E6024] dark:border-[#D1AE6B]/30 dark:bg-[#D1AE6B]/10 dark:text-[#D1AE6B];
   }
 }
+
+/* Subtle on-scroll reveal (progressive enhancement; respects reduced motion) */
+.lkx-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.lkx-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#lkx-scroll-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, #C6A15B, #D1AE6B);
+  pointer-events: none;
+  z-index: 50;
+  transition: width 80ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lkx-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  #lkx-scroll-progress {
+    transition: none !important;
+  }
+}

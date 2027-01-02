@@ -363,4 +363,59 @@
       }, 0);
     }
   });
+
+  // ---- Subtle on-scroll effects (gold progress bar + fade-up reveal) ----
+  function initScrollEffects() {
+    const progressBar = document.getElementById('lkx-scroll-progress');
+    if (progressBar) {
+      let ticking = false;
+      const updateProgress = () => {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - doc.clientHeight;
+        const pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+        progressBar.style.width = pct.toFixed(2) + '%';
+        ticking = false;
+      };
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          window.requestAnimationFrame(updateProgress);
+          ticking = true;
+        }
+      }, { passive: true });
+      updateProgress();
+    }
+
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window)) return;
+
+    // Only animate sections on public pages (where the sticky header progress bar is present)
+    if (!progressBar) return;
+    const targets = Array.from(document.querySelectorAll('#main-content > section:not(:first-child), [data-reveal]'));
+    if (!targets.length) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+    targets.forEach((el) => {
+      // Never hide elements already visible in the initial viewport
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.92) {
+        return;
+      }
+      el.classList.add('lkx-reveal');
+      observer.observe(el);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initScrollEffects);
+  } else {
+    initScrollEffects();
+  }
 })();
