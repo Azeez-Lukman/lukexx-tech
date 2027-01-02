@@ -388,9 +388,11 @@
     const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !('IntersectionObserver' in window)) return;
 
-    // Only animate sections on public pages (where the sticky header progress bar is present)
+    // Animate sections and staggered cards on public pages
     if (!progressBar) return;
-    const targets = Array.from(document.querySelectorAll('#main-content > section:not(:first-child), [data-reveal]'));
+    const sections = Array.from(document.querySelectorAll('#main-content > section:not(:first-child), [data-reveal]'));
+    const cards = Array.from(document.querySelectorAll('#main-content > section:not(:first-child) article, #main-content > section:not(:first-child) .grid > a'));
+    const targets = Array.from(new Set([...sections, ...cards]));
     if (!targets.length) return;
 
     const observer = new IntersectionObserver((entries) => {
@@ -400,15 +402,19 @@
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+    }, { threshold: 0.12, rootMargin: '0px 0px -80px 0px' });
 
     targets.forEach((el) => {
-      // Never hide elements already visible in the initial viewport
       const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.92) {
-        return;
-      }
+      if (rect.top < window.innerHeight * 0.92) return;
       el.classList.add('lkx-reveal');
+      // Add gentle stagger delay for sibling cards inside grids
+      if (el.parentElement && el.parentElement.classList.contains('grid')) {
+        const idx = Array.from(el.parentElement.children).indexOf(el);
+        if (idx > 0 && idx < 6) {
+          el.style.transitionDelay = `${idx * 90}ms`;
+        }
+      }
       observer.observe(el);
     });
   }
