@@ -412,7 +412,7 @@
       if (el.parentElement && el.parentElement.classList.contains('grid')) {
         const idx = Array.from(el.parentElement.children).indexOf(el);
         if (idx > 0 && idx < 6) {
-          el.style.transitionDelay = `${idx * 90}ms`;
+          el.style.transitionDelay = `${idx * 120}ms`;
         }
       }
       observer.observe(el);
